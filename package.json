@@ -1,0 +1,49 @@
+{
+  "name": "twiggy-genie",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @twiggy/api --filter @twiggy/web dev",
+    "dev:api": "pnpm --filter @twiggy/api dev",
+    "dev:web": "pnpm --filter @twiggy/web dev",
+    "build": "pnpm -r --sort build",
+    "typecheck": "pnpm -r --sort typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
+    "db:migrate": "pnpm --filter @twiggy/db migrate",
+    "db:seed": "pnpm --filter @twiggy/db seed",
+    "test": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:mcp": "vitest run tests/mcp",
+    "test:all": "vitest run",
+    "test:e2e": "playwright test",
+    "smoke:mcp": "tsx scripts/smoke-mcp.ts",
+    "eval": "tsx evals/runner.ts",
+    "eval:security": "tsx evals/security-probes.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.35.0",
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@twiggy/api": "workspace:*",
+    "@twiggy/contracts": "workspace:*",
+    "@twiggy/db": "workspace:*",
+    "@twiggy/domain": "workspace:*",
+    "@types/node": "^24.5.2",
+    "dotenv": "^17.2.2",
+    "drizzle-orm": "^0.45.4",
+    "eslint": "^9.35.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "prettier": "^3.6.2",
+    "supertest": "^7.1.4",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.44.0",
+    "vitest": "^3.2.4"
+  }
+}

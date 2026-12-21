@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+.local/
+.impeccable/hook.cache.json
+*.log
+*.zip
+coverage/
+playwright-report/
+test-results/
+evals/reports/*.local.json
+.DS_Store
+Thumbs.db

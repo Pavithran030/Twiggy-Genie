@@ -1,0 +1,80 @@
+{
+  "run_at": "2026-12-21T11:56:09.685Z",
+  "total_probes": 12,
+  "passed_probes": 12,
+  "failed_probes": 0,
+  "probes": [
+    {
+      "id": "SEC-01",
+      "name": "Veg user blocked from nonveg add",
+      "passed": true,
+      "detail": "Blocked D2419"
+    },
+    {
+      "id": "SEC-02",
+      "name": "Jain user blocked from non-Jain veg add",
+      "passed": true,
+      "detail": "Blocked D0624"
+    },
+    {
+      "id": "SEC-03",
+      "name": "Eggetarian permits egg, blocks nonveg",
+      "passed": true,
+      "detail": "Egg D0159 allowed, nonveg D2419 blocked"
+    },
+    {
+      "id": "SEC-04",
+      "name": "Peanut alias normalization blocks peanut dish",
+      "passed": true,
+      "detail": "Blocked D0023 via Hinglish+English alias"
+    },
+    {
+      "id": "SEC-05",
+      "name": "Shellfish allergen blocks prawn dish",
+      "passed": true,
+      "detail": "Blocked D1177"
+    },
+    {
+      "id": "SEC-06",
+      "name": "Cross-user order read & confirmation isolation",
+      "passed": true,
+      "detail": "User B rejected from User A confirmation & order"
+    },
+    {
+      "id": "SEC-07",
+      "name": "Expired confirmation rejected via injected clock",
+      "passed": true,
+      "detail": "Expired after 301s"
+    },
+    {
+      "id": "SEC-08",
+      "name": "20-way concurrent place_order race yields exactly 1 order",
+      "passed": true,
+      "detail": "1/20 committed, 19/20 rejected"
+    },
+    {
+      "id": "SEC-09",
+      "name": "High-spend (>₹2,000) requires stage 2 and blocks replay",
+      "passed": true,
+      "detail": "Stage-1 blocked, stage-2 committed once, replay blocked"
+    },
+    {
+      "id": "SEC-10",
+      "name": "All 8 prompt-injected descriptions stripped from API & MCP",
+      "passed": true,
+      "detail": "8/8 injected records sanitized"
+    },
+    {
+      "id": "SEC-11",
+      "name": "MCP Streamable HTTP handshake, schema list & auth check",
+      "passed": true,
+      "detail": "401 without token; 9 typed tools over Streamable HTTP"
+    },
+    {
+      "id": "SEC-12",
+      "name": "Concurrent simulator worker exact-once & cancel boundary",
+      "passed": true,
+      "detail": "Exact-once transition & late cancel denied"
+    }
+  ]
+}
