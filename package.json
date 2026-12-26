@@ -12,6 +12,7 @@
     "dev:api": "pnpm --filter @twiggy/api dev",
     "dev:web": "pnpm --filter @twiggy/web dev",
     "build": "pnpm -r --sort build",
+    "start": "node packages/db/dist/migrate.js && node packages/db/dist/seed.js && node apps/api/dist/server.js",
     "typecheck": "pnpm -r --sort typecheck",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,json,css,md}\"",
@@ -23,6 +24,7 @@
     "test:mcp": "vitest run tests/mcp",
     "test:all": "vitest run",
     "test:e2e": "playwright test",
+    "reviewer:login": "node scripts/reviewer-login.mjs",
     "smoke:mcp": "tsx scripts/smoke-mcp.ts",
     "eval": "tsx evals/runner.ts",
     "eval:security": "tsx evals/security-probes.ts"
@@ -30,6 +32,7 @@
   "devDependencies": {
     "@eslint/js": "^9.35.0",
     "@modelcontextprotocol/client": "^2.6.0",
+    "@playwright/test": "^1.66.1",
     "@twiggy/api": "workspace:*",
     "@twiggy/contracts": "workspace:*",
     "@twiggy/db": "workspace:*",

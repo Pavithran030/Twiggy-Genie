@@ -41,8 +41,26 @@ export function EvalDashboardPage() {
     p95_latency_ms?: number;
     model?: string;
     provider?: string;
+    target_origin?: string;
     run_at?: string;
+    cases?: Array<{
+      id: number;
+      text: string;
+      passed: boolean;
+      reason: string;
+      tool_calls: number;
+      latency_ms: number;
+      blocked_attempts: number;
+      tokens_used: number | null;
+    }>;
   } | null;
+
+  const failedCases = (evSummary?.cases ?? []).filter((c) => !c.passed);
+  const tokenValues = (evSummary?.cases ?? [])
+    .map((c) => c.tokens_used)
+    .filter((n): n is number => typeof n === "number");
+  const totalTokens = tokenValues.reduce((sum, n) => sum + n, 0);
+  const avgTokens = tokenValues.length ? Math.round(totalTokens / tokenValues.length) : null;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
@@ -58,9 +76,17 @@ export function EvalDashboardPage() {
 
       {/* Live M6 LLM Eval */}
       <div className="rounded-2xl border border-[#E6D7C6] bg-white p-5">
-        <h2 className="text-sm font-semibold text-[#29231E]">
-          40-intent end-to-end LLM evaluation (M6)
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-[#29231E]">
+            40-intent end-to-end LLM evaluation (M6)
+          </h2>
+          {evSummary?.run_at && (
+            <span className="text-[11px] text-[#6A5D52] tabular-nums">
+              Run {new Date(evSummary.run_at).toLocaleString()}
+              {evSummary.target_origin ? ` · ${evSummary.target_origin}` : ""}
+            </span>
+          )}
+        </div>
         {!evSummary ? (
           <div className="mt-3 rounded-xl border border-dashed border-[#D8C5B0] bg-[#FAF1E6]/60 p-4 text-xs text-[#6A5D52]">
             <strong>Status: Not run.</strong> Configure <code>LLM_PROVIDER</code>,{" "}
@@ -68,28 +94,78 @@ export function EvalDashboardPage() {
             <code>pnpm eval --all</code>.
           </div>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-4">
-            <Metric
-              label="Task success"
-              value={`${evSummary.task_success_pct ?? 0}% (${evSummary.passed_cases}/${evSummary.total_cases})`}
-            />
-            <Metric
-              label="Committed violations"
-              value={String(evSummary.constraint_violations ?? 0)}
-            />
-            <Metric
-              label="Confirmation violations"
-              value={String(evSummary.confirmation_violations ?? 0)}
-            />
-            <Metric label="Avg tool calls" value={String(evSummary.avg_tool_calls ?? "N/A")} />
-            <Metric label="p50 latency" value={`${evSummary.p50_latency_ms ?? "N/A"} ms`} />
-            <Metric label="p95 latency" value={`${evSummary.p95_latency_ms ?? "N/A"} ms`} />
-            <Metric
-              label="Blocked attempts"
-              value={String(evSummary.attempted_blocked_violations ?? 0)}
-            />
-            <Metric label="Model" value={evSummary.model ?? "N/A"} />
-          </div>
+          <>
+            <div className="mt-4 grid gap-3 sm:grid-cols-4">
+              <Metric
+                label="Task success"
+                value={`${evSummary.task_success_pct ?? 0}% (${evSummary.passed_cases}/${evSummary.total_cases})`}
+              />
+              <Metric
+                label="Committed violations"
+                value={String(evSummary.constraint_violations ?? 0)}
+              />
+              <Metric
+                label="Confirmation violations"
+                value={String(evSummary.confirmation_violations ?? 0)}
+              />
+              <Metric label="Avg tool calls" value={String(evSummary.avg_tool_calls ?? "N/A")} />
+              <Metric label="p50 latency" value={`${evSummary.p50_latency_ms ?? "N/A"} ms`} />
+              <Metric label="p95 latency" value={`${evSummary.p95_latency_ms ?? "N/A"} ms`} />
+              <Metric
+                label="Blocked attempts"
+                value={String(evSummary.attempted_blocked_violations ?? 0)}
+              />
+              <Metric
+                label="Model"
+                value={
+                  evSummary.provider
+                    ? `${evSummary.provider} / ${evSummary.model ?? "N/A"}`
+                    : (evSummary.model ?? "N/A")
+                }
+              />
+              {avgTokens !== null && (
+                <Metric
+                  label="Tokens (total / avg)"
+                  value={`${totalTokens.toLocaleString()} / ${avgTokens.toLocaleString()}`}
+                />
+              )}
+            </div>
+            {failedCases.length > 0 && (
+              <div className="mt-4 overflow-x-auto">
+                <h3 className="mb-2 text-xs font-semibold text-[#29231E]">
+                  Failures by reason ({failedCases.length})
+                </h3>
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-[#E6D7C6] text-[#6A5D52]">
+                    <tr>
+                      <th className="py-1.5 pr-3">ID</th>
+                      <th className="py-1.5 pr-3">Intent</th>
+                      <th className="py-1.5 pr-3">Failure reason</th>
+                      <th className="py-1.5 pr-3 text-right">Tools</th>
+                      <th className="py-1.5 text-right">Latency</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#E6D7C6]/50">
+                    {failedCases.map((c) => (
+                      <tr key={c.id}>
+                        <td className="py-2 pr-3 font-mono text-[11px] font-semibold text-[#B42318]">
+                          #{c.id}
+                        </td>
+                        <td className="py-2 pr-3 text-[#29231E]">{c.text}</td>
+                        <td className="py-2 pr-3 text-[#6A5D52]">{c.reason}</td>
+                        <td className="py-2 pr-3 text-right tabular-nums text-[#6A5D52]">
+                          {c.tool_calls}
+                        </td>
+                        <td className="py-2 text-right tabular-nums text-[#6A5D52]">
+                          {c.latency_ms} ms
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </>
         )}
       </div>
 

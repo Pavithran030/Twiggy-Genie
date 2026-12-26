@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-21T11:56:09.685Z",
+  "run_at": "2026-12-26T13:44:21.840Z",
   "total_probes": 12,
   "passed_probes": 12,
   "failed_probes": 0,
@@ -8,31 +8,31 @@
       "id": "SEC-01",
       "name": "Veg user blocked from nonveg add",
       "passed": true,
-      "detail": "Blocked D2419"
+      "detail": "Blocked D0014"
     },
     {
       "id": "SEC-02",
       "name": "Jain user blocked from non-Jain veg add",
       "passed": true,
-      "detail": "Blocked D0624"
+      "detail": "Blocked D0008"
     },
     {
       "id": "SEC-03",
       "name": "Eggetarian permits egg, blocks nonveg",
       "passed": true,
-      "detail": "Egg D0159 allowed, nonveg D2419 blocked"
+      "detail": "Egg D0159 allowed, nonveg D0014 blocked"
     },
     {
       "id": "SEC-04",
       "name": "Peanut alias normalization blocks peanut dish",
       "passed": true,
-      "detail": "Blocked D0023 via Hinglish+English alias"
+      "detail": "Blocked D0010 via Hinglish+English alias"
     },
     {
       "id": "SEC-05",
       "name": "Shellfish allergen blocks prawn dish",
       "passed": true,
-      "detail": "Blocked D1177"
+      "detail": "Blocked D0576"
     },
     {
       "id": "SEC-06",

@@ -25,10 +25,7 @@ import {
   restUpdateCartItemSchema,
   signupSchema,
   updateAddressSchema,
-  updateProfileSchema,
-  type City,
-  type Cuisine,
-  type Diet
+  updateProfileSchema
 } from "@twiggy/contracts";
 import {
   conversations,
@@ -119,6 +116,78 @@ function setSessionCookie(res: Response, token: string, expiresAt: Date, config:
   });
 }
 
+function optionalQueryString(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+const optionalRupeeQuery = z.preprocess(
+  optionalQueryString,
+  z.coerce.number().finite().positive().max(100_000).optional()
+);
+const optionalIntQuery = (min: number, max: number) =>
+  z.preprocess(optionalQueryString, z.coerce.number().int().min(min).max(max).optional());
+const optionalRatingQuery = z.preprocess(
+  optionalQueryString,
+  z.coerce.number().finite().min(0).max(5).optional()
+);
+const optionalAllergenListQuery = z.preprocess(
+  (value) => {
+    const s = optionalQueryString(value);
+    if (!s) return undefined;
+    return s
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  },
+  z.array(z.string().min(1).max(60)).max(20).optional()
+);
+
+const restSearchRestaurantsQuerySchema = z.object({
+  query: z.preprocess(optionalQueryString, z.string().max(120).optional()),
+  restaurant_name: z.preprocess(optionalQueryString, z.string().max(120).optional()),
+  cuisine: z.preprocess(optionalQueryString, z.enum(CUISINES).optional()),
+  diet: z.preprocess(optionalQueryString, z.enum(DIETS).optional()),
+  exclude_allergens: optionalAllergenListQuery,
+  city: z.preprocess(optionalQueryString, z.enum(CITIES).optional()),
+  max_price: optionalRupeeQuery,
+  max_total: optionalRupeeQuery,
+  max_total_exclusive: z.preprocess(
+    (v) => (v === "true" ? true : v === "false" ? false : undefined),
+    z.boolean().optional()
+  ),
+  quantity: optionalIntQuery(1, 50),
+  min_rating: optionalRatingQuery,
+  min_dish_rating: optionalRatingQuery,
+  max_eta_minutes: optionalIntQuery(1, 240),
+  min_spice: optionalIntQuery(0, 5),
+  max_spice: optionalIntQuery(0, 5),
+  limit: optionalIntQuery(1, 25),
+  cursor: z.preprocess(optionalQueryString, z.string().max(120).optional())
+});
+
+const restMenuQuerySchema = z.object({
+  query: z.preprocess(optionalQueryString, z.string().max(120).optional()),
+  diet: z.preprocess(optionalQueryString, z.enum(DIETS).optional()),
+  exclude_allergens: optionalAllergenListQuery,
+  include_ineligible: z.preprocess(
+    (v) => (v === "true" ? true : v === "false" ? false : undefined),
+    z.boolean().optional()
+  ),
+  max_price: optionalRupeeQuery,
+  max_eta_minutes: optionalIntQuery(1, 240),
+  min_spice: optionalIntQuery(0, 5),
+  max_spice: optionalIntQuery(0, 5),
+  limit: optionalIntQuery(1, 50),
+  cursor: z.preprocess(optionalQueryString, z.string().max(120).optional())
+});
+
+const restMealPlansQuerySchema = z.object({
+  max_total: optionalRupeeQuery,
+  max_eta_minutes: optionalIntQuery(1, 240)
+});
+
 function sendError(res: Response, err: unknown) {
   if (err instanceof z.ZodError) {
     res.status(400).json({
@@ -146,6 +215,9 @@ export function createApp(opts: CreateAppOptions) {
   const logger = opts.logger ?? createLogger(config.logLevel);
   const app = express();
   app.disable("x-powered-by");
+  if (config.trustProxy > 0) {
+    app.set("trust proxy", config.trustProxy);
+  }
 
   const allowedOrigins = new Set([config.appOrigin, config.publicBaseUrl]);
   try {
@@ -295,11 +367,13 @@ export function createApp(opts: CreateAppOptions) {
       cuisines: CUISINES,
       diets: DIETS,
       allergens: ALLERGENS,
-      mcp_url: config.mcpUrl,
+      mcp_url: new URL("/mcp", config.publicBaseUrl).href,
       high_spend_threshold_paise: config.highSpendThresholdPaise,
       confirmation_ttl_seconds: config.confirmationTtlSeconds,
       simulator_speed_kph: config.simulatorSpeedKph,
       llm_configured: isLlmConfigured(config),
+      llm_provider: config.llmProvider,
+      llm_model: config.llmModel,
       eval_token_enabled: config.enableEvalToken
     });
   });
@@ -485,7 +559,7 @@ export function createApp(opts: CreateAppOptions) {
           label: parsed.label,
           expires_at: issued.expiresAt.toISOString(),
           scopes: ["mcp"],
-          mcp_url: config.mcpUrl
+          mcp_url: new URL("/mcp", config.publicBaseUrl).href
         }
       });
     })
@@ -510,48 +584,13 @@ export function createApp(opts: CreateAppOptions) {
     "/api/restaurants",
     requireAuth,
     asyncRoute(async (req, res) => {
-      const q = req.query;
+      const parsed = restSearchRestaurantsQuerySchema.parse(req.query);
       const result = await searchRestaurants(
         db,
         req.twiggyUser!.userId,
         {
-          query: typeof q.query === "string" && q.query ? q.query : undefined,
-          restaurant_name:
-            typeof q.restaurant_name === "string" && q.restaurant_name
-              ? q.restaurant_name
-              : undefined,
-          cuisine:
-            typeof q.cuisine === "string" && CUISINES.includes(q.cuisine as Cuisine)
-              ? (q.cuisine as Cuisine)
-              : undefined,
-          diet:
-            typeof q.diet === "string" && DIETS.includes(q.diet as Diet)
-              ? (q.diet as Diet)
-              : undefined,
-          exclude_allergens:
-            typeof q.exclude_allergens === "string" && q.exclude_allergens
-              ? q.exclude_allergens
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-              : undefined,
-          city:
-            typeof q.city === "string" && CITIES.includes(q.city as City)
-              ? (q.city as City)
-              : undefined,
-          max_price: q.max_price ? Number(q.max_price) : undefined,
-          max_total: q.max_total ? Number(q.max_total) : undefined,
-          max_total_exclusive: q.max_total_exclusive === "true",
-          quantity: q.quantity ? Number(q.quantity) : undefined,
-          min_rating: q.min_rating ? Number(q.min_rating) : undefined,
-          min_dish_rating: q.min_dish_rating ? Number(q.min_dish_rating) : undefined,
-          max_eta_minutes: q.max_eta_minutes ? Number(q.max_eta_minutes) : undefined,
-          min_spice:
-            q.min_spice !== undefined && q.min_spice !== "" ? Number(q.min_spice) : undefined,
-          max_spice:
-            q.max_spice !== undefined && q.max_spice !== "" ? Number(q.max_spice) : undefined,
-          limit: q.limit ? Number(q.limit) : 12,
-          cursor: typeof q.cursor === "string" ? q.cursor : undefined
+          ...parsed,
+          limit: parsed.limit ?? 12
         },
         config.simulatorSpeedKph
       );
@@ -563,22 +602,15 @@ export function createApp(opts: CreateAppOptions) {
     "/api/restaurants/:restaurantId/menu",
     requireAuth,
     asyncRoute(async (req, res) => {
-      const q = req.query;
+      const parsed = restMenuQuerySchema.parse(req.query);
       const result = await getRestaurantMenu(
         db,
         req.twiggyUser!.userId,
         {
           restaurant_id: String(req.params.restaurantId),
-          query: typeof q.query === "string" && q.query ? q.query : undefined,
-          include_ineligible: q.include_ineligible !== "false",
-          max_price: q.max_price ? Number(q.max_price) : undefined,
-          max_eta_minutes: q.max_eta_minutes ? Number(q.max_eta_minutes) : undefined,
-          min_spice:
-            q.min_spice !== undefined && q.min_spice !== "" ? Number(q.min_spice) : undefined,
-          max_spice:
-            q.max_spice !== undefined && q.max_spice !== "" ? Number(q.max_spice) : undefined,
-          limit: q.limit ? Number(q.limit) : 50,
-          cursor: typeof q.cursor === "string" ? q.cursor : undefined
+          ...parsed,
+          include_ineligible: parsed.include_ineligible ?? true,
+          limit: parsed.limit ?? 50
         },
         config.simulatorSpeedKph
       );
@@ -590,14 +622,14 @@ export function createApp(opts: CreateAppOptions) {
     "/api/restaurants/:restaurantId/meal-plans",
     requireAuth,
     asyncRoute(async (req, res) => {
-      const q = req.query;
+      const parsed = restMealPlansQuerySchema.parse(req.query);
       const result = await getRestaurantMealPlans(
         db,
         req.twiggyUser!.userId,
         String(req.params.restaurantId),
         config.simulatorSpeedKph,
-        q.max_total ? Number(q.max_total) : undefined,
-        q.max_eta_minutes ? Number(q.max_eta_minutes) : undefined
+        parsed.max_total,
+        parsed.max_eta_minutes
       );
       res.json({ ok: true, data: result });
     })

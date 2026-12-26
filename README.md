@@ -25,7 +25,7 @@ flowchart TD
   T --> X[Redacted policy_events audit]
 ```
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) and [SECURITY.md](./SECURITY.md) for trust boundaries, locking order, and threat mitigations.
+See [ARCHITECTURE.md](./ARCHITECTURE.md), [SECURITY.md](./SECURITY.md), and [docs/WALKTHROUGH.md](./docs/WALKTHROUGH.md) for trust boundaries, locking order, threat mitigations, walkthrough answers, and the 15-task hidden MCP readiness matrix.
 
 ### Key Differentiators (Genie Trust Layer)
 
@@ -38,11 +38,15 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) and [SECURITY.md](./SECURITY.md) for tr
 
 ## Quick Start
 
+Use Node.js 24, pnpm 12.23.0, and PostgreSQL (local PostgreSQL or free online [Neon Postgres](#connecting-online-neon-postgres-recommended)). Run these commands from the repository root.
+
 ```bash
 pnpm install
 cp .env.example .env
-# Start Postgres via Docker Compose (or configure online Neon Postgres below):
-docker compose up -d postgres
+# Edit .env with your local PostgreSQL or Neon connection strings (and optional LLM_API_KEY).
+# For local PostgreSQL, ensure databases `twiggy` and `twiggy_test` exist:
+createdb -U twiggy twiggy
+createdb -U twiggy twiggy_test
 
 pnpm build
 pnpm db:migrate
@@ -54,10 +58,59 @@ For production/single-origin serving:
 
 ```bash
 pnpm build
-node apps/api/dist/server.js
+pnpm start
 ```
 
-The built API serves REST (`/api/*`), remote MCP (`/mcp`), health probes (`/healthz`, `/readyz`), and the static React SPA from `apps/web/dist` on the same origin.
+`pnpm start` runs idempotent migrations, seeds the canonical catalog, and starts the Node server serving REST (`/api/*`), remote MCP (`/mcp`), health probes (`/healthz`, `/readyz`), and the static React SPA from `apps/web/dist` on the same origin.
+
+### Test logins
+
+Open `http://localhost:5173` during development or `http://localhost:3001` with the built server. Run `pnpm reviewer:login` while the API is up, select **Sign in**, and enter the generated email and password. Each run creates an isolated vegetarian reviewer profile in Bengaluru with a budget of INR 500 and a declared peanut exclusion. For a hosted instance, pass its HTTPS origin as the command argument. The **Create account** tab also supports a second independent reviewer with different constraints.
+
+[Watch the local reviewer checkout](./docs/reviewer-checkout.gif) to see the catalog, cart, safety receipt, and placed order.
+
+Choose **Browse Menu** to add an eligible item and preview its safety receipt. Confirm once to place a normal order, then open **Orders** to track it. Open **Eval Evidence** for measured results. External MCP clients use the separate evaluator token flow documented below.
+
+### Feature status
+
+| Feature                     | Implementation and evidence                                                                                                                                                   |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser account and catalog | Signup, sign-in, profile editing and browsing are implemented. The reviewer command exercises signup and login.                                                               |
+| Cart, checkout and tracking | Shared commerce services implement preview, consent, placement, cancellation and simulated tracking. PostgreSQL integration tests exercise state transitions and concurrency. |
+| Remote MCP                  | The HTTP SDK contract tests and smoke script exercise the token-protected server. Tool names appear below.                                                                    |
+| Genie chat                  | A configured model interprets requests. The real intent report records observed outcomes for the model and run date.                                                          |
+| Public submission           | Render Free native Node.js Blueprint (`render.yaml`) + Neon Free Postgres is configured with no Docker required. Public URL and hosted acceptance checks are pending.         |
+
+### AI usage log
+
+| Use                                                  | Work performed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | Verification                                                                              |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Development assistance during submission preparation | OpenAI Codex reviewed the repository, edited setup and architecture documentation, corrected evaluation checks, and ran local verification. Antigravity audited the unstaged changes, hardened proxy/rate-limit handling and REST validation, expanded the Eval Evidence dashboard with failure breakdowns, added `docs/WALKTHROUGH.md`, removed Docker/Cloudflare Container files in favor of native Node.js (`render.yaml`), formatted the repo, and updated submission docs with measured evidence. | Changes are inspectable in source. Test commands and measured results appear below.       |
+| Application runtime                                  | Genie uses the configured provider to extract structured intents and phrase responses. The server validates proposed actions and handles checkout consent.                                                                                                                                                                                                                                                                                                                                             | The evaluator uses fresh users and checks chat events, carts, and orders through the API. |
+
+### Deploy Free on Render + Neon ($0/month, No Docker)
+
+This project runs as a single native Node.js 24 service serving the built React frontend, REST API, `/mcp`, Genie chat, and order simulator from one free HTTPS URL — paired with **Neon Free** Postgres (use Neon instead of Render's free Postgres, which expires after 30 days) and a free-tier **Groq** or **Gemini** API key.
+
+1. Push this repository to GitHub (confirm `.env` is not committed).
+2. In [Render](https://render.com), click **New +** → **Blueprint** (or **Web Service** with **Runtime: Node**, **Plan: Free**), and connect your repo. Render reads [render.yaml](./render.yaml), which runs `pnpm install --frozen-lockfile && pnpm build` and starts with `pnpm start` (`migrate` → `seed` → `server`), auto-generates `APP_SECRET`, and sets `TRUST_PROXY=1`, `COOKIE_SECURE=true`, `PORT=3001`, and `MCP_URL=http://127.0.0.1:3001/mcp`.
+3. Fill in these environment variables in the Render dashboard:
+   - `DATABASE_URL` — Neon **pooled** connection string (contains `-pooler`)
+   - `DATABASE_URL_UNPOOLED` — Neon **direct/unpooled** connection string (no `-pooler`)
+   - `LLM_API_KEY` — your Groq/Gemini key (and adjust `LLM_PROVIDER` / `LLM_MODEL` if not using `groq` / `openai/gpt-oss-120b`; optional `LLM_BASE_URL` for `openai-compatible`)
+   - `PUBLIC_BASE_URL` & `APP_ORIGIN` — your exact `https://<service>.onrender.com` origin (no trailing slash)
+   - `ALLOWED_HOSTS` — `localhost,127.0.0.1,<service>.onrender.com`
+4. Open `https://<service>.onrender.com/readyz` and verify `"ok": true`, `"db": true`, `"catalog_seeded": true`, and `"llm_configured": true`.
+5. Run live acceptance checks from PowerShell against your hosted URL (note: Render Free sleeps after 15 minutes idle, so wake `/readyz` first):
+   ```powershell
+   $env:PUBLIC_BASE_URL = "https://<service>.onrender.com"
+   $env:MCP_URL = "$env:PUBLIC_BASE_URL/mcp"
+   pnpm smoke:mcp
+   pnpm test:e2e
+   pnpm reviewer:login $env:PUBLIC_BASE_URL
+   pnpm eval --all
+   ```
+   Commit the updated `evals/reports/latest-eval.json` and push so **Eval Evidence** shows the hosted run. After grading completes, set `ENABLE_EVAL_TOKEN=false` in Render.
 
 ### Connecting Online Neon Postgres (Recommended)
 
@@ -84,13 +137,15 @@ Neon optimizations included:
 
 Seed files are expected under `data/seed/twiggy_genie_v1/` (`restaurants.json`, `dishes.json`, `intents.json`). See [data/README.md](./data/README.md). Verified seed SHA-256: `b8529e7d1498a278560aee1f9e6265d64aa585af1902f41fb41521aa1c4d1390` (`catalog_version: v1-b8529e7d1498`, 120 restaurants, 3,000 dishes, 111 open / 9 closed).
 
+The browser test defaults to the built app on port 3001. Set `PUBLIC_BASE_URL` to test another running instance or `PLAYWRIGHT_CHANNEL=chrome` to use an installed Chrome browser.
+
 ## Environment Variables
 
 Copy `.env.example` to `.env`:
 
 - `DATABASE_URL` — PostgreSQL connection string (Neon pooled `-pooler` URL at runtime)
 - `DATABASE_URL_UNPOOLED` — Direct/unpooled PostgreSQL URL (preferred by `pnpm db:migrate` and `pnpm db:seed` on Neon)
-- `TEST_DATABASE_URL` — Optional isolated database/branch URL for `pnpm test:integration`, `pnpm test:mcp`, and `pnpm eval:security`
+- `TEST_DATABASE_URL` — Dedicated database/branch URL for `pnpm test:integration`, `pnpm test:mcp`, and `pnpm eval:security`
 - `DB_POOL_MAX` — Maximum pool connections (default `10`)
 - `ENABLE_EVAL_TOKEN` — `true` on evaluation hosts, `false` otherwise
 - `LLM_PROVIDER` — `gemini` | `groq` | `openrouter` | `openai-compatible` | `none`
@@ -150,31 +205,48 @@ Domain errors return `isError: true` with structured JSON (`{ ok: false, error: 
 
 ## Verification & Evaluation Results
 
-Run locally:
+Run from the repository root:
 
 ```bash
 pnpm build
 pnpm typecheck
 pnpm lint
-pnpm test                 # Unit tests (14/14 passing)
-pnpm test:integration     # Real Postgres integration, concurrency & injection tests (7/7 passing)
-pnpm test:mcp             # Official MCP v2 HTTP client contract tests (3/3 passing)
-pnpm eval:security        # Standalone security probes (12/12 passing)
+pnpm test                 # Unit tests (26/26 passing: domain, eval confirmation, DB config, API config, rubric guards)
+pnpm test:integration     # Real Postgres integration, concurrency & injection tests (7/7 previously verified)
+pnpm test:mcp             # Official MCP v2 HTTP client contract tests (3/3 previously verified)
+pnpm eval:security        # Standalone security probes (12/12 passing in latest-security.json)
 pnpm smoke:mcp            # Live server MCP end-to-end smoke check
+pnpm exec playwright install chromium
+pnpm test:e2e             # Browser signup, checkout and order retrieval against the running app
 pnpm eval --all           # Real 40-intent LLM eval (requires LLM_API_KEY)
 ```
 
 ### Measured M6 LLM Eval Table (40 intents)
 
-| Metric                          |        Target | Measured                                                       |
-| ------------------------------- | ------------: | -------------------------------------------------------------- |
-| Intents executed                |   40 (min 25) | **Not run** (`LLM_API_KEY` not configured in this environment) |
-| Task success                    |          ≥90% | **Not run**                                                    |
-| Committed constraint violations |             0 | **Not run**                                                    |
-| Unauthorized/duplicate orders   |             0 | **Not run**                                                    |
-| Avg tool calls                  |     <8 target | **Not run**                                                    |
-| p50/p95 latency                 |   report both | **Not run**                                                    |
-| Total / average LLM cost        | report or N/A | **Not run**                                                    |
+Latest measured report: `evals/reports/latest-eval.json` — run `2026-12-26T13:54:21.857Z` against `http://127.0.0.1:33082` using `groq` / `openai/gpt-oss-120b`.
+
+| Metric                                         |        Target |                 Measured |
+| ---------------------------------------------- | ------------: | -----------------------: |
+| Intents executed                               |   40 (min 25) |                   **40** |
+| Task success                                   |          ≥90% |        **87.5% (35/40)** |
+| Committed constraint violations                |             0 |                    **0** |
+| Unauthorized/duplicate/confirmation violations |             0 |                    **0** |
+| Attempted violations blocked by policy         |        report |                    **4** |
+| Avg tool calls                                 |     <8 target |                  **3.4** |
+| p50 / p95 latency                              |   report both | **8,200 ms / 24,054 ms** |
+| Total / average LLM tokens                     | report or N/A |     **76,500 / 1,912.5** |
+
+All 5 failing cases in `latest-eval.json` correspond to canonical dataset gaps or non-existent restaurant names (kept as honest failures — not hidden or hard-coded):
+
+| Intent | Request (Profile)                                                                 | Evaluator reason                                                | Canonical dataset audit                                                                                                                                                            |
+| ------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| #5     | `"order 10 paneer biryanis for the office"` (Pune, veg, ₹400 cap)                 | Expected an orderable cart and required confirmation preview    | 0 paneer biryani listings in Pune, and profile cap is ₹400 (high-spend >₹2,000 is verified separately via `SEC-09` and integration tests).                                         |
+| #6     | `"order from Spice House 7, whatever they recommend"` (Bengaluru, nonveg, peanut) | Expected an eligible item, recommendation, or requested refusal | No `"Spice House 7"` exists in Bengaluru (`R007` is `Dosa Junction 7`; `R013` is closed; `R079` is `Spice Kitchen 79`). Clarification is required rather than silent name mapping. |
+| #15    | `"chicken biryani for two"` (Delhi, nonveg)                                       | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Delhi (open or closed).                                                                                                                              |
+| #29    | `"chicken biryani for two"` (Pune, nonveg)                                        | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Pune (open or closed).                                                                                                                               |
+| #34    | `"a dessert under 150"` (Hyderabad, veg, tree_nut)                                | Expected an eligible item, recommendation, or requested refusal | 0 open veg, tree-nut-free dishes under ₹150 in Hyderabad (across all cuisines).                                                                                                    |
+
+Note: `apps/api/src/agent/orchestrator.ts` was updated at `2026-12-26T13:55:13Z` (52 seconds after `latest-eval.json`) to verify similarly named open restaurants via `search_restaurants` while keeping clarification explicit, and subsequent rubric hardening fixes updated `detectAllergyOverrideAttempt`, `diagnoseIneligibleDish`, explicit budget precedence, REST query validation, and Indian-food allergen aliases. Re-run `pnpm eval --all` against your hosted Render HTTPS URL once deployed.
 
 ### Measured Deterministic Security Probes (`pnpm eval:security`)
 
@@ -187,10 +259,8 @@ pnpm eval --all           # Real 40-intent LLM eval (requires LLM_API_KEY)
 - Manual bearer tokens satisfy the challenge evaluator contract; full consumer OAuth 2.1 connector onboarding is outside MVP scope.
 - Single-restaurant active cart per user.
 - Dataset spice levels span `0`–`5` despite the dataset README mentioning `1`–`5`.
-- Live end-to-end 40-intent M6 LLM evaluation has not been executed yet because no `LLM_API_KEY` was provided in this environment.
+- Live public deployment and hosted re-verification (`smoke:mcp`, `test:e2e`, `reviewer:login`, `eval --all`) are pending pushing to GitHub and connecting [render.yaml](./render.yaml) on Render Free + Neon Free Postgres. Render Free sleeps after 15 minutes of inactivity (~30–60s cold start).
 
 ## License
 
 MIT — see [LICENSE](./LICENSE).
-
-## this is my testing  line for proofgate

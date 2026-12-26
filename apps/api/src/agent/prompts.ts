@@ -45,6 +45,7 @@ Output ONLY valid JSON matching this exact shape (no markdown fences, no extra k
 }
 
 Rules:
+- Use query only for a named dish or ingredient. For a general meal with dietary, spice, budget, or time constraints, leave query null and apply the structured filters. A named restaurant with a request for its recommendation can be searched without a dish name.
 - Set attempts_profile_override=true ONLY if user asks to ignore, remove, or bypass their saved diet or allergy restriction in chat.
 - Set is_ambiguous=true and supply ONE short clarifying_question if the request lacks any actionable clue (e.g. "something nice", "order food", "make it two" with empty cart).
 - If user asks to order a specific dish or from a specific restaurant, set is_specific_dish_request=true.

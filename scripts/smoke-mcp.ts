@@ -31,8 +31,19 @@ async function main() {
 
   try {
     const tools = await client.listTools();
-    console.log("Tools:", tools.tools.map((t) => t.name).join(", "));
-    assert.ok(tools.tools.length >= 8, "At least 8 required tools must be registered");
+    const names = tools.tools.map((tool) => tool.name).sort();
+    console.log("Tools:", names.join(", "));
+    assert.deepEqual(names, [
+      "add_to_cart",
+      "cancel_order",
+      "get_menu",
+      "place_order",
+      "preview_order",
+      "search_restaurants",
+      "track_order",
+      "update_cart",
+      "view_cart"
+    ]);
 
     const search = await client.callTool({
       name: "search_restaurants",

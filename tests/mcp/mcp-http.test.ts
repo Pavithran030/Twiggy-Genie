@@ -10,9 +10,7 @@ dotenv.config({ path: ".env" });
 
 const TEST_DB_URL =
   process.env.TEST_DATABASE_URL?.trim() ||
-  (process.env.DATABASE_URL
-    ? process.env.DATABASE_URL.replace(/\/twiggy(\?.*)?$/, "/twiggy_test$1")
-    : "postgresql://twiggy:local_dev_only@127.0.0.1:5433/twiggy_test");
+  "postgresql://twiggy:local_dev_only@127.0.0.1:5432/twiggy_test";
 
 describe("MCP Streamable HTTP contract (/mcp)", () => {
   let dbConn: ReturnType<typeof createDbConnection>;

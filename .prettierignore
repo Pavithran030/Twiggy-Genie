@@ -1,14 +1,12 @@
 node_modules/
 dist/
 .local/
-.impeccable/
 data/seed/
 evals/reports/
 playwright-report/
 test-results/
 coverage/
 pnpm-lock.yaml
-Twiggy_Genie_Final_Development_Plan.md
 .env
 .env.*
 !.env.example

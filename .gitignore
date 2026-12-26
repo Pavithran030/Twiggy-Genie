@@ -4,7 +4,6 @@ dist/
 .env.local
 .env.*.local
 .local/
-.impeccable/hook.cache.json
 *.log
 *.zip
 coverage/

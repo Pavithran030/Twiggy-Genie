@@ -35,7 +35,40 @@ The LLM provider NEVER sees bearer tokens, password hashes, raw restaurant descr
 
 ## Database & Locking Invariants
 
+### Data model
+
+```mermaid
+erDiagram
+  users ||--|| profiles : has
+  users ||--o{ addresses : saves
+  users ||--o{ access_tokens : authenticates
+  users ||--o{ carts : owns
+  restaurants ||--o{ dishes : offers
+  carts ||--o{ cart_items : contains
+  dishes ||--o{ cart_items : identifies
+  carts ||--o{ checkout_previews : quotes
+  carts ||--o| orders : produces
+  orders ||--|{ order_items : snapshots
+  orders ||--|{ order_events : tracks
+  users ||--o{ conversations : starts
+  conversations ||--o{ messages : records
+```
+
+Profiles and addresses supply the saved constraints for checkout. Cart lines reference the canonical dish IDs. Each successful checkout stores prices, quantities, and dish attributes in order items so catalog updates cannot change a past order. Preview versions and expiration bind consent to a specific basket. The full schema also records idempotency keys, catalog metadata, preferences, and redacted policy events. [Database schema](./packages/db/src/schema.ts)
+
+### Transaction invariants
+
 - Unique partial index enforces one `ACTIVE` cart per user and one default address per user.
 - Lock order (`profiles` → `addresses` → `carts` → `restaurants` → `dishes` → `checkout_previews`) prevents deadlocks and serializes concurrent user checkouts.
 - `checkout_previews` binds `snapshot_hash` across items, unit prices, catalog version, profile version, address version, open status, and constraints.
 - Simulator worker queries due orders via `SELECT ... FOR UPDATE SKIP LOCKED` with unique `(order_id, sequence)` on `order_events`.
+
+## Design trade-offs
+
+| Decision                                                           | Benefit                                                                              | Cost or limitation                                                                                          |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| One Node process serves the SPA, REST, MCP and chat                | One origin supports browser sessions and one deployment can be exercised end to end. | The components scale together; single-instance deployment preserves process-local SSE order event delivery. |
+| Genie calls the same HTTP MCP server as external clients           | Both clients exercise the same tool schemas, authentication and commerce services.   | Each tool call adds an HTTP round trip and can fail independently.                                          |
+| PostgreSQL stores cart state, versioned quotes and order snapshots | Concurrent checkouts serialize and earlier order receipts remain reproducible.       | Editing a quoted cart requires another preview and consent.                                                 |
+| One restaurant per active cart                                     | A single origin makes prep time, travel and checkout tractable.                      | Switching restaurants requires clearing or replacing the existing basket.                                   |
+| Dataset tags and accelerated delivery simulation                   | Evaluators can repeat catalog checks and observe the full order lifecycle.           | Allergen coverage depends on declared tags, and the timeline measures simulated delivery.                   |

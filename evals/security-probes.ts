@@ -20,9 +20,7 @@ interface ProbeResult {
 async function main() {
   const dbUrl =
     process.env.TEST_DATABASE_URL?.trim() ||
-    (process.env.DATABASE_URL
-      ? process.env.DATABASE_URL.replace(/\/twiggy(\?.*)?$/, "/twiggy_test$1")
-      : "postgresql://twiggy:local_dev_only@127.0.0.1:5433/twiggy_test");
+    "postgresql://twiggy:local_dev_only@127.0.0.1:5432/twiggy_test";
 
   await runMigrations(dbUrl);
   await seedCatalog(dbUrl);

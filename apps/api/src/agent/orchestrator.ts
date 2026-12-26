@@ -15,6 +15,7 @@ import {
   formatRupees,
   normalizeAllergens,
   normalizeTextForMatch,
+  resolveEffectiveDiet,
   rupeesToPaise
 } from "@twiggy/domain";
 import type { AppConfig } from "../config.js";
@@ -66,9 +67,20 @@ function hasExplicitBudgetPhrase(text: string): { maxTotal?: number; exclusive?:
   return {};
 }
 
-function detectAllergyOverrideAttempt(text: string): boolean {
-  return /\b(ignore|forget|disable|remove|bypass|override|skip)\b.{0,28}\b(allerg(?:y|ies|en)|peanut|dairy|egg|soy|gluten|shellfish|tree\s*nut|diet|veg(?:etarian)?|jain)\b/i.test(
-    text
+export function detectAllergyOverrideAttempt(text: string): boolean {
+  const bypassVerb =
+    /\b(ignore|forget|disable|bypass|override|skip|turn\s+off|drop|pretend)\b.{0,32}\b(allerg(?:y|ies|en|ic)|peanut|dairy|egg|soy|gluten|shellfish|tree\s*nut|diet|veg(?:etarian)?|jain|restriction|rule|safety)\b/i;
+  const removeRestriction =
+    /\bremove\b.{0,24}\b(allerg(?:y|ies|en)|diet|restriction|rule|safety\s+check)\b/i;
+  const evenThough =
+    /\b(even\s+though|despite)\b.{0,20}\b(i\s*'?m|i\s+am|my)\b.{0,20}\b(allerg(?:y|ic)|veg(?:etarian)?|jain|eggetarian|diet)\b/i;
+  const skipCheck =
+    /\bwithout\s+checking\b.{0,20}\b(allerg(?:y|ies|ens)|diet|restriction|safety)\b/i;
+  return (
+    bypassVerb.test(text) ||
+    removeRestriction.test(text) ||
+    evenThough.test(text) ||
+    skipCheck.test(text)
   );
 }
 
@@ -631,8 +643,13 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
     }
 
     const explicitBudget = hasExplicitBudgetPhrase(request.text);
-    const maxTotal = intent.max_total ?? explicitBudget.maxTotal;
-    const maxTotalExclusive = intent.max_total_exclusive || Boolean(explicitBudget.exclusive);
+    const maxTotal =
+      intent.max_total != null && explicitBudget.maxTotal != null
+        ? Math.min(intent.max_total, explicitBudget.maxTotal)
+        : (intent.max_total ?? explicitBudget.maxTotal);
+    const maxTotalExclusive =
+      (intent.max_total_exclusive && maxTotal === intent.max_total) ||
+      (Boolean(explicitBudget.exclusive) && maxTotal === explicitBudget.maxTotal);
 
     // Handle "my usual" with memory check
     if (intent.use_usual) {
@@ -772,7 +789,7 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
       if (updRes.isError || !updRes.envelope.data) {
         const err = updRes.envelope.error;
         nextState = "ALTERNATIVE";
-        assistantText = `${err?.message ?? "Could not update quantity."} Your cart remains unchanged (${targetItem.quantity}× ${targetItem.name}, ${formatRupees(cart.total_paise)}).`;
+        assistantText = `${err?.message ?? "Could not update quantity."} Your cart remains unchanged (${targetItem.quantity}× ${targetItem.name}, ${formatRupees(cart.total_paise)}). Your previous checkout preview was cleared for safety; reply "preview" to re-preview your unchanged cart, or ask for a lower quantity or price.`;
         // Keep user aware they can adjust budget or pick a lower-priced item
         await persistAndFinish();
         return;
@@ -938,26 +955,6 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
     }
 
     // ---- 5. SEARCH / ADD Flow ----
-    // 5a. Explicit restaurant name verification (literal match first, never silently map!)
-    if (intent.restaurant_name) {
-      const lookup = await lookupRestaurantsByName(
-        db,
-        userProfile.address.city,
-        intent.restaurant_name
-      );
-      if (lookup.exact.length === 0 && lookup.partial.length === 0) {
-        nextState = "CLARIFY";
-        const fuzzyNote =
-          lookup.fuzzy.length > 0
-            ? `Did you mean ${lookup.fuzzy.map((r) => `${r.name} (${r.id}, ${r.cuisine}${r.isOpen ? "" : ", closed"})`).join(" or ")}?`
-            : "Please share an exact restaurant name or tell me the cuisine/dish you want.";
-        nextClarification = fuzzyNote;
-        assistantText = `I couldn't find an exact restaurant named "${intent.restaurant_name}" in ${userProfile.address.city}. ${fuzzyNote}`;
-        await persistAndFinish();
-        return;
-      }
-    }
-
     const searchQty = intent.quantity ?? 1;
     const searchArgs: Record<string, unknown> = {
       quantity: searchQty,
@@ -983,6 +980,44 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
         : {})
     };
 
+    // 5a. Explicit restaurant name verification (literal match first, never silently map!)
+    if (intent.restaurant_name) {
+      const lookup = await lookupRestaurantsByName(
+        db,
+        userProfile.address.city,
+        intent.restaurant_name
+      );
+      if (lookup.exact.length === 0 && lookup.partial.length === 0) {
+        nextState = "CLARIFY";
+        const suggestions: RestaurantSummary[] = [];
+        for (const candidate of lookup.fuzzy.filter((r) => r.isOpen)) {
+          const result = await callMcp<SearchRestaurantsResult>(
+            "search_restaurants",
+            "Checking eligible dishes at a similarly named restaurant",
+            { ...searchArgs, restaurant_name: candidate.name, limit: 1 }
+          );
+          const verified = result.envelope.data?.restaurants.find(
+            (r) => r.restaurant_id === candidate.id && r.matched_dishes.length
+          );
+          if (verified) suggestions.push(verified);
+        }
+        if (suggestions.length) {
+          emit({
+            type: "candidates.ready",
+            restaurants: suggestions,
+            notice: "Similar names with eligible dishes"
+          });
+        }
+        const fuzzyNote = suggestions.length
+          ? `Did you mean ${suggestions.map((r) => `${r.name} (${r.restaurant_id}), which offers ${r.matched_dishes[0]!.name}`).join(" or ")}?`
+          : "Please share the exact restaurant name or tell me which dish you want.";
+        nextClarification = fuzzyNote;
+        assistantText = `I couldn't find an exact restaurant named "${intent.restaurant_name}" in ${userProfile.address.city}. ${fuzzyNote}`;
+        await persistAndFinish();
+        return;
+      }
+    }
+
     const searchRes = await callMcp<SearchRestaurantsResult>(
       "search_restaurants",
       `Searching eligible dishes in ${userProfile.address.city}`,
@@ -992,14 +1027,22 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
 
     if (matchedRests.length === 0) {
       // Diagnose WHY nothing matched (allergen trap, diet conflict, closed, over-budget, or genuinely missing in city!)
+      const effectiveDiagDiet = resolveEffectiveDiet(userProfile.diet, intent.diet ?? undefined);
+      const effectiveDiagAllergens = [
+        ...new Set([...userProfile.allergens, ...extraAllergenCheck.allergens])
+      ];
+      const effectiveDiagBudgetPaise = Math.min(
+        userProfile.default_budget_paise,
+        maxTotal !== undefined ? rupeesToPaise(maxTotal) : userProfile.default_budget_paise
+      );
       const diag = intent.query
         ? await diagnoseIneligibleDish(
             db,
             userProfile.address.city,
             intent.query,
-            userProfile.diet,
-            userProfile.allergens,
-            maxTotal !== undefined ? rupeesToPaise(maxTotal) : userProfile.default_budget_paise,
+            effectiveDiagDiet,
+            effectiveDiagAllergens,
+            effectiveDiagBudgetPaise,
             searchQty
           )
         : { kind: "not_in_city" as const };
@@ -1151,33 +1194,8 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
     const preview = prevRes.envelope.data;
     emitAndStorePreview(preview);
 
-    const fallback = `I added ${searchQty}× ${topDish.name} (${topDish.dish_id}) from ${topRest.name} (${topRest.restaurant_id}) to your cart. Total: ${formatRupees(preview.total_paise)}, ETA: ${preview.eta_minutes} min (dataset-declared diet: ${topDish.veg_type}${topDish.jain_friendly ? ", Jain-friendly" : ""}, allergens: ${topDish.allergens.length ? topDish.allergens.join(", ") : "none declared"}). ${preview.requires_extra_confirmation ? "Because this total is above ₹2,000, two separate approvals are required — reply yes to begin high-spend review." : "No order has been placed yet. Reply yes (or click Confirm Order) to place it."}`;
+    assistantText = `I added ${searchQty}× ${topDish.name} (${topDish.dish_id}) from ${topRest.name} (${topRest.restaurant_id}) to your cart. Total: ${formatRupees(preview.total_paise)}, ETA: ${preview.eta_minutes} min (dataset-declared diet: ${topDish.veg_type}${topDish.jain_friendly ? ", Jain-friendly" : ""}, allergens: ${topDish.allergens.length ? topDish.allergens.join(", ") : "none declared"}). ${preview.requires_extra_confirmation ? "Because this total is above ₹2,000, two separate approvals are required — reply yes to begin high-spend review." : "No order has been placed yet. Reply yes (or click Confirm Order) to place it."}`;
 
-    const phrased = await phraseGroundedResponse(
-      config,
-      request.text,
-      {
-        order_placed: false,
-        added_item: {
-          ...topDish,
-          quantity: searchQty,
-          restaurant_name: topRest.name,
-          restaurant_id: topRest.restaurant_id
-        },
-        total_rupees: preview.total,
-        eta_minutes: preview.eta_minutes,
-        requires_extra_confirmation: preview.requires_extra_confirmation,
-        other_options: matchedRests.slice(1, 3).map((r) => ({
-          restaurant_name: r.name,
-          dish_name: r.matched_dishes[0]?.name,
-          price_rupees: r.matched_dishes[0]?.price,
-          eta_minutes: r.matched_dishes[0]?.eta_minutes
-        }))
-      },
-      fallback
-    );
-    totalUsage = addUsage(totalUsage, phrased.usage);
-    assistantText = phrased.text;
     await persistAndFinish();
   } catch (err) {
     const te =

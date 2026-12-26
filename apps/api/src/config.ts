@@ -18,6 +18,7 @@ const envSchema = z.object({
   PUBLIC_BASE_URL: z.string().default("http://localhost:3001"),
   MCP_URL: z.string().default("http://localhost:3001/mcp"),
   ALLOWED_HOSTS: z.string().default("localhost,127.0.0.1"),
+  TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DATABASE_URL_UNPOOLED: z.string().default(""),
   DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
@@ -51,6 +52,7 @@ export interface AppConfig {
   publicBaseUrl: string;
   mcpUrl: string;
   allowedHosts: string[];
+  trustProxy: number;
   databaseUrl: string;
   databaseUrlUnpooled: string;
   dbPoolMax: number;
@@ -105,6 +107,7 @@ export function loadConfig(overrides?: Record<string, string | undefined>): AppC
     publicBaseUrl: parsed.PUBLIC_BASE_URL,
     mcpUrl: parsed.MCP_URL,
     allowedHosts,
+    trustProxy: parsed.TRUST_PROXY,
     databaseUrl: parsed.DATABASE_URL,
     databaseUrlUnpooled: parsed.DATABASE_URL_UNPOOLED,
     dbPoolMax: parsed.DB_POOL_MAX,
