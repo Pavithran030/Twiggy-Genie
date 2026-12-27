@@ -67,7 +67,7 @@ pnpm start
 
 ### Test logins
 
-Open `http://localhost:5173` during development or `http://localhost:3001` with the built server. Run `pnpm reviewer:login` while the API is up, select **Sign in**, and enter the generated email and password. Each run creates an isolated vegetarian reviewer profile in Bengaluru with a budget of INR 500 and a declared peanut exclusion. For a hosted instance, pass its HTTPS origin as the command argument. The **Create account** tab also supports a second independent reviewer with different constraints.
+Open the [live demo](https://twiggy-genie-rvai.onrender.com/) and select **Create account** to use an isolated profile without pre-issued credentials. For a generated reviewer login, run `pnpm reviewer:login https://twiggy-genie-rvai.onrender.com`, select **Sign in**, and enter the generated email and password. Each run creates an isolated vegetarian reviewer profile in Bengaluru with a budget of INR 500 and a declared peanut exclusion. During local development use `pnpm reviewer:login` and the local app URL.
 
 [Watch the local reviewer checkout](./docs/reviewer-checkout.gif) to see the catalog, cart, safety receipt, and placed order.
 
@@ -253,7 +253,7 @@ The four remaining failures correspond to canonical dataset gaps or the saved bu
 | #29    | `"chicken biryani for two"` (Pune, nonveg)                        | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Pune (open or closed).                                                                                       |
 | #34    | `"a dessert under 150"` (Hyderabad, veg, tree_nut)                | Expected an eligible item, recommendation, or requested refusal | 0 open veg, tree-nut-free dishes under ₹150 in Hyderabad (across all cuisines).                                                            |
 
-The updated agent preserves quantity, budget, diet, allergens, spice and ETA filters when suggesting alternatives. It asks before selecting a different restaurant. Browser checkout uses the exact reviewed confirmation ID, including the separate high-spend approval. The post-update local suite passed eight database integration tests, three MCP SDK contract tests, 26 unit tests and a browser checkout test. Genie chat subscribes to live order status events, and supported browsers provide voice dictation and read-aloud controls. Hosted verification of this revision is pending.
+The updated agent preserves quantity, budget, diet, allergens, spice and ETA filters when suggesting alternatives. It asks before selecting a different restaurant. Browser checkout uses the exact reviewed confirmation ID, including the separate high-spend approval. The post-update local suite passed eight database integration tests, three MCP SDK contract tests, 26 unit tests and a browser checkout test. Genie chat subscribes to live order status events, and supported browsers provide voice dictation and read-aloud controls. GitHub CI passed, and the updated Render revision passed the live SDK MCP smoke and browser checkout tests on 2026-12-27.
 
 ### Measured Deterministic Security Probes (`pnpm eval:security`)
 
@@ -266,7 +266,7 @@ The updated agent preserves quantity, budget, diet, allergens, spice and ETA fil
 - Manual bearer tokens satisfy the challenge evaluator contract; full consumer OAuth 2.1 connector onboarding is outside MVP scope.
 - Single-restaurant active cart per user.
 - Dataset spice levels span `0`–`5` despite the dataset README mentioning `1`–`5`.
-- The public Render deployment is live. A full hosted evaluation attempt on 2026-12-27 ended before producing a report due to a network reset; the historical measured report remains available. Render Free sleeps after 15 minutes of inactivity (~30–60s cold start). An external HTTP uptime monitor can check `/healthz` every five minutes within the shared monthly instance allowance.
+- The public Render deployment is live. A full hosted evaluation attempt on 2026-12-27 ended before producing a report due to a network reset; the latest measured 40-intent report was completed locally against the real configured Groq model. Render Free sleeps after 15 minutes of inactivity (~30–60s cold start). The project owner confirmed that UptimeRobot checks `/healthz` every five minutes within the shared monthly instance allowance.
 
 ## License
 
