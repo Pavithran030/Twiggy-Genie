@@ -238,7 +238,7 @@ export function buildTwiggyMcpServer(deps: McpServerDeps, authInfo?: AuthInfo): 
       const traceId = generateTraceId();
       try {
         const userId = requireUserId(ctx.http?.authInfo ?? authInfo);
-        const cart = await getCartView(deps.db, userId, deps.config.simulatorSpeedKph);
+        const cart = await getCartView(deps.db, userId, deps.config.simulatorSpeedKph, nowFn());
         return okResult(cart, traceId);
       } catch (err) {
         return errResult(err, traceId);

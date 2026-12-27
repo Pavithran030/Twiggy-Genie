@@ -57,7 +57,7 @@ import {
   searchRestaurants
 } from "./commerce/catalog.js";
 import { addToCart, getCartView, updateCart } from "./commerce/carts.js";
-import { placeOrder, previewOrder } from "./commerce/checkout.js";
+import { placeOrder, previewOrder, revokePreview } from "./commerce/checkout.js";
 import {
   cancelOrder,
   clearUserPreferences,
@@ -665,7 +665,12 @@ export function createApp(opts: CreateAppOptions) {
     "/api/cart",
     requireAuth,
     asyncRoute(async (req, res) => {
-      const cart = await getCartView(db, req.twiggyUser!.userId, config.simulatorSpeedKph);
+      const cart = await getCartView(
+        db,
+        req.twiggyUser!.userId,
+        config.simulatorSpeedKph,
+        clockNow?.() ?? new Date()
+      );
       res.json({ ok: true, data: cart });
     })
   );
@@ -758,6 +763,17 @@ export function createApp(opts: CreateAppOptions) {
       const parsed = restPreviewOrderSchema.parse(req.body ?? {});
       const preview = await previewOrder(db, req.twiggyUser!.userId, parsed, config, clockNow);
       res.json({ ok: true, confirmation_id: preview.confirmation_id, data: preview });
+    })
+  );
+
+  app.post(
+    "/api/cart/preview/revoke",
+    checkCsrfOrigin,
+    requireAuth,
+    asyncRoute(async (req, res) => {
+      const { confirmation_id } = restPlaceOrderSchema.parse(req.body);
+      await revokePreview(db, req.twiggyUser!.userId, confirmation_id);
+      res.json({ ok: true, data: null });
     })
   );
 
@@ -986,6 +1002,9 @@ export function createApp(opts: CreateAppOptions) {
       if (closed) return;
       res.write(`event: ${event.type}\ndata: ${JSON.stringify(event)}\n\n`);
     };
+    const heartbeat = setInterval(() => {
+      if (!closed) res.write(": heartbeat\n\n");
+    }, 10_000);
 
     try {
       await runGenieTurn({
@@ -1000,6 +1019,7 @@ export function createApp(opts: CreateAppOptions) {
       const te = toTwiggyError(err);
       emit({ type: "error", code: te.code, message: te.message });
     } finally {
+      clearInterval(heartbeat);
       if (!closed) res.end();
     }
   });

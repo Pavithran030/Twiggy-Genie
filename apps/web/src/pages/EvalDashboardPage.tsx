@@ -39,6 +39,10 @@ export function EvalDashboardPage() {
     avg_tool_calls?: number;
     p50_latency_ms?: number;
     p95_latency_ms?: number;
+    infrastructure_failures?: number;
+    estimated_cost_usd?: number | null;
+    average_estimated_cost_usd?: number | null;
+    cost_cases_with_usage?: number;
     model?: string;
     provider?: string;
     target_origin?: string;
@@ -101,7 +105,7 @@ export function EvalDashboardPage() {
                 value={`${evSummary.task_success_pct ?? 0}% (${evSummary.passed_cases}/${evSummary.total_cases})`}
               />
               <Metric
-                label="Committed violations"
+                label="Constraint violations"
                 value={String(evSummary.constraint_violations ?? 0)}
               />
               <Metric
@@ -111,6 +115,28 @@ export function EvalDashboardPage() {
               <Metric label="Avg tool calls" value={String(evSummary.avg_tool_calls ?? "N/A")} />
               <Metric label="p50 latency" value={`${evSummary.p50_latency_ms ?? "N/A"} ms`} />
               <Metric label="p95 latency" value={`${evSummary.p95_latency_ms ?? "N/A"} ms`} />
+              <Metric
+                label="Estimated LLM cost (USD)"
+                value={
+                  evSummary.estimated_cost_usd == null
+                    ? "N/A"
+                    : `$${evSummary.estimated_cost_usd.toFixed(6)}`
+                }
+              />
+              <Metric
+                label="Estimated cost per measured intent"
+                value={
+                  evSummary.average_estimated_cost_usd == null
+                    ? "N/A"
+                    : `$${evSummary.average_estimated_cost_usd.toFixed(6)} (${evSummary.cost_cases_with_usage}/${evSummary.total_cases})`
+                }
+              />
+              {evSummary.infrastructure_failures !== undefined && (
+                <Metric
+                  label="Infrastructure failures"
+                  value={String(evSummary.infrastructure_failures)}
+                />
+              )}
               <Metric
                 label="Blocked attempts"
                 value={String(evSummary.attempted_blocked_violations ?? 0)}

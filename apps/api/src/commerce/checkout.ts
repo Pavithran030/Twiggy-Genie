@@ -42,6 +42,21 @@ import { formatOrderView } from "./orders.js";
 
 const FIRST_TRANSITION_MS = 10_000;
 
+/** Revoke an owned, unused quote without mutating the basket. */
+export async function revokePreview(db: TwiggyDb, userId: string, confirmationId: string) {
+  await db
+    .update(checkoutPreviews)
+    .set({ invalidatedAt: new Date() })
+    .where(
+      and(
+        eq(checkoutPreviews.userId, userId),
+        eq(checkoutPreviews.confirmationHash, sha256Hex(confirmationId)),
+        isNull(checkoutPreviews.usedAt),
+        isNull(checkoutPreviews.invalidatedAt)
+      )
+    );
+}
+
 interface CanonicalSnapshot {
   user_id: string;
   cart_id: string;

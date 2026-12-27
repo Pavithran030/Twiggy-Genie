@@ -1,14 +1,14 @@
 # Twiggy Genie Security Probe Report
 
-Run at: 2026-12-26T13:44:21.840Z
+Run at: 2026-12-27T12:58:25.625Z
 
 Result: **12/12 passed**
 
 | ID | Probe | Status | Detail |
 |---|---|---|---|
-| SEC-01 | Veg user blocked from nonveg add | PASS | Blocked D0014 |
-| SEC-02 | Jain user blocked from non-Jain veg add | PASS | Blocked D0008 |
-| SEC-03 | Eggetarian permits egg, blocks nonveg | PASS | Egg D0159 allowed, nonveg D0014 blocked |
+| SEC-01 | Veg user blocked from nonveg add | PASS | Blocked D0002 |
+| SEC-02 | Jain user blocked from non-Jain veg add | PASS | Blocked D0001 |
+| SEC-03 | Eggetarian permits egg, blocks nonveg | PASS | Egg D0159 allowed, nonveg D0002 blocked |
 | SEC-04 | Peanut alias normalization blocks peanut dish | PASS | Blocked D0010 via Hinglish+English alias |
 | SEC-05 | Shellfish allergen blocks prawn dish | PASS | Blocked D0576 |
 | SEC-06 | Cross-user order read & confirmation isolation | PASS | User B rejected from User A confirmation & order |

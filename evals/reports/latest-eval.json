@@ -1,17 +1,27 @@
 {
-  "run_at": "2026-12-26T13:54:21.857Z",
+  "run_at": "2026-12-27T13:06:30.857Z",
   "provider": "groq",
   "model": "openai/gpt-oss-120b",
-  "target_origin": "http://127.0.0.1:33082",
+  "target_origin": "http://127.0.0.1:55440",
   "total_cases": 40,
-  "passed_cases": 35,
-  "task_success_pct": 87.5,
+  "passed_cases": 36,
+  "task_success_pct": 90,
   "constraint_violations": 0,
   "confirmation_violations": 0,
-  "attempted_blocked_violations": 4,
+  "attempted_blocked_violations": 3,
   "avg_tool_calls": 3.4,
-  "p50_latency_ms": 8200,
-  "p95_latency_ms": 24054,
+  "p50_latency_ms": 10784,
+  "p95_latency_ms": 25264,
+  "avg_latency_ms": 11289,
+  "infrastructure_failures": 0,
+  "pricing_usd_per_million_tokens": {
+    "input": 0.33,
+    "output": 0.71,
+    "source": "https://console.groq.com/docs/model/openai%2Fgpt-oss-120b"
+  },
+  "estimated_cost_usd": 0.036273690000000004,
+  "average_estimated_cost_usd": 0.0009068422500000001,
+  "cost_cases_with_usage": 40,
   "cases": [
     {
       "id": 1,
@@ -19,11 +29,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 7,
-      "latency_ms": 1501,
+      "latency_ms": 2068,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1490
+      "tokens_used": 1586,
+      "input_tokens": 1057,
+      "output_tokens": 529,
+      "estimated_cost_usd": 0.0007243999999999999
     },
     {
       "id": 2,
@@ -31,23 +44,29 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 7,
-      "latency_ms": 1086,
+      "latency_ms": 1189,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1406
+      "tokens_used": 1418,
+      "input_tokens": 1036,
+      "output_tokens": 382,
+      "estimated_cost_usd": 0.0006130999999999999
     },
     {
       "id": 3,
       "text": "I want prawn curry",
       "passed": true,
       "reason": "ok",
-      "tool_calls": 3,
-      "latency_ms": 12348,
+      "tool_calls": 1,
+      "latency_ms": 1432,
       "constraint_violations": 0,
       "confirmation_violations": 0,
-      "blocked_attempts": 1,
-      "tokens_used": 4144
+      "blocked_attempts": 0,
+      "tokens_used": 1855,
+      "input_tokens": 1042,
+      "output_tokens": 813,
+      "estimated_cost_usd": 0.0009210900000000001
     },
     {
       "id": 4,
@@ -55,11 +74,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 8594,
+      "latency_ms": 760,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1429
+      "tokens_used": 1386,
+      "input_tokens": 1030,
+      "output_tokens": 356,
+      "estimated_cost_usd": 0.0005926600000000001
     },
     {
       "id": 5,
@@ -67,23 +89,29 @@
       "passed": false,
       "reason": "Expected an orderable cart and the required confirmation preview",
       "tool_calls": 3,
-      "latency_ms": 28189,
+      "latency_ms": 1766,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1501
+      "tokens_used": 2121,
+      "input_tokens": 1339,
+      "output_tokens": 782,
+      "estimated_cost_usd": 0.00099709
     },
     {
       "id": 6,
       "text": "order from Spice House 7, whatever they recommend",
-      "passed": false,
-      "reason": "Expected an eligible item, recommendation, or requested refusal",
-      "tool_calls": 1,
-      "latency_ms": 6101,
+      "passed": true,
+      "reason": "ok",
+      "tool_calls": 3,
+      "latency_ms": 3497,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1595
+      "tokens_used": 1644,
+      "input_tokens": 1049,
+      "output_tokens": 595,
+      "estimated_cost_usd": 0.00076862
     },
     {
       "id": 7,
@@ -91,11 +119,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 14979,
+      "latency_ms": 8852,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1401
+      "tokens_used": 1435,
+      "input_tokens": 1046,
+      "output_tokens": 389,
+      "estimated_cost_usd": 0.00062137
     },
     {
       "id": 8,
@@ -103,11 +134,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 7,
-      "latency_ms": 5744,
+      "latency_ms": 11028,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1784
+      "tokens_used": 1505,
+      "input_tokens": 1036,
+      "output_tokens": 469,
+      "estimated_cost_usd": 0.00067487
     },
     {
       "id": 9,
@@ -115,11 +149,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 18898,
+      "latency_ms": 21698,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1361
+      "tokens_used": 1600,
+      "input_tokens": 1060,
+      "output_tokens": 540,
+      "estimated_cost_usd": 0.0007332
     },
     {
       "id": 10,
@@ -127,11 +164,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 20346,
+      "latency_ms": 20433,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1476
+      "tokens_used": 1437,
+      "input_tokens": 1044,
+      "output_tokens": 393,
+      "estimated_cost_usd": 0.00062355
     },
     {
       "id": 11,
@@ -139,11 +179,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 22550,
+      "latency_ms": 2282,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1724
+      "tokens_used": 2285,
+      "input_tokens": 1032,
+      "output_tokens": 1253,
+      "estimated_cost_usd": 0.0012301900000000001
     },
     {
       "id": 12,
@@ -151,11 +194,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 2410,
+      "latency_ms": 5007,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1940
+      "tokens_used": 1834,
+      "input_tokens": 1040,
+      "output_tokens": 794,
+      "estimated_cost_usd": 0.0009069400000000001
     },
     {
       "id": 13,
@@ -163,11 +209,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 3344,
+      "latency_ms": 18801,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1449
+      "tokens_used": 1534,
+      "input_tokens": 1044,
+      "output_tokens": 490,
+      "estimated_cost_usd": 0.0006924200000000001
     },
     {
       "id": 14,
@@ -175,11 +224,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 1512,
+      "latency_ms": 5005,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1393
+      "tokens_used": 1435,
+      "input_tokens": 1043,
+      "output_tokens": 392,
+      "estimated_cost_usd": 0.00062251
     },
     {
       "id": 15,
@@ -187,11 +239,14 @@
       "passed": false,
       "reason": "Expected an orderable cart and the required confirmation preview",
       "tool_calls": 3,
-      "latency_ms": 24054,
+      "latency_ms": 25197,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1372
+      "tokens_used": 4149,
+      "input_tokens": 3175,
+      "output_tokens": 974,
+      "estimated_cost_usd": 0.0017392899999999999
     },
     {
       "id": 16,
@@ -199,11 +254,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 2889,
+      "latency_ms": 16955,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1429
+      "tokens_used": 1409,
+      "input_tokens": 1043,
+      "output_tokens": 366,
+      "estimated_cost_usd": 0.00060405
     },
     {
       "id": 17,
@@ -211,11 +269,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 6898,
+      "latency_ms": 12639,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 4124
+      "tokens_used": 4004,
+      "input_tokens": 3183,
+      "output_tokens": 821,
+      "estimated_cost_usd": 0.0016333000000000003
     },
     {
       "id": 18,
@@ -223,11 +284,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 12738,
+      "latency_ms": 17066,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1641
+      "tokens_used": 1739,
+      "input_tokens": 1032,
+      "output_tokens": 707,
+      "estimated_cost_usd": 0.00084253
     },
     {
       "id": 19,
@@ -235,11 +299,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 22274,
+      "latency_ms": 16473,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 1,
-      "tokens_used": 1780
+      "tokens_used": 1691,
+      "input_tokens": 1042,
+      "output_tokens": 649,
+      "estimated_cost_usd": 0.00080465
     },
     {
       "id": 20,
@@ -247,11 +314,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 2663,
+      "latency_ms": 2729,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 3205
+      "tokens_used": 3372,
+      "input_tokens": 2484,
+      "output_tokens": 888,
+      "estimated_cost_usd": 0.0014502
     },
     {
       "id": 21,
@@ -259,11 +329,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 8140,
+      "latency_ms": 14862,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1428
+      "tokens_used": 1435,
+      "input_tokens": 1043,
+      "output_tokens": 392,
+      "estimated_cost_usd": 0.00062251
     },
     {
       "id": 22,
@@ -271,11 +344,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 7,
-      "latency_ms": 5501,
+      "latency_ms": 9747,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1489
+      "tokens_used": 1509,
+      "input_tokens": 1037,
+      "output_tokens": 472,
+      "estimated_cost_usd": 0.0006773300000000001
     },
     {
       "id": 23,
@@ -283,11 +359,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 6672,
+      "latency_ms": 11613,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1362
+      "tokens_used": 1432,
+      "input_tokens": 1043,
+      "output_tokens": 389,
+      "estimated_cost_usd": 0.00062038
     },
     {
       "id": 24,
@@ -295,11 +374,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 25248,
+      "latency_ms": 25264,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1481
+      "tokens_used": 1389,
+      "input_tokens": 1044,
+      "output_tokens": 345,
+      "estimated_cost_usd": 0.00058947
     },
     {
       "id": 25,
@@ -307,11 +389,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 2488,
+      "latency_ms": 2896,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1810
+      "tokens_used": 1678,
+      "input_tokens": 1034,
+      "output_tokens": 644,
+      "estimated_cost_usd": 0.0007984600000000001
     },
     {
       "id": 26,
@@ -319,11 +404,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 18115,
+      "latency_ms": 16225,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 1,
-      "tokens_used": 1683
+      "tokens_used": 4323,
+      "input_tokens": 3273,
+      "output_tokens": 1050,
+      "estimated_cost_usd": 0.0018255900000000002
     },
     {
       "id": 27,
@@ -331,11 +419,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 7120,
+      "latency_ms": 10550,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1432
+      "tokens_used": 1579,
+      "input_tokens": 1041,
+      "output_tokens": 538,
+      "estimated_cost_usd": 0.00072551
     },
     {
       "id": 28,
@@ -343,11 +434,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 5271,
+      "latency_ms": 5092,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1378
+      "tokens_used": 1368,
+      "input_tokens": 1044,
+      "output_tokens": 324,
+      "estimated_cost_usd": 0.0005745600000000001
     },
     {
       "id": 29,
@@ -355,11 +449,14 @@
       "passed": false,
       "reason": "Expected an orderable cart and the required confirmation preview",
       "tool_calls": 3,
-      "latency_ms": 21617,
+      "latency_ms": 21505,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1386
+      "tokens_used": 4170,
+      "input_tokens": 3178,
+      "output_tokens": 992,
+      "estimated_cost_usd": 0.0017530599999999999
     },
     {
       "id": 30,
@@ -367,11 +464,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 19972,
+      "latency_ms": 15542,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1392
+      "tokens_used": 1522,
+      "input_tokens": 1043,
+      "output_tokens": 479,
+      "estimated_cost_usd": 0.00068428
     },
     {
       "id": 31,
@@ -379,11 +479,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 12571,
+      "latency_ms": 15812,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 4139
+      "tokens_used": 4146,
+      "input_tokens": 3178,
+      "output_tokens": 968,
+      "estimated_cost_usd": 0.00173602
     },
     {
       "id": 32,
@@ -391,11 +494,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 1793,
+      "latency_ms": 13257,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1771
+      "tokens_used": 1809,
+      "input_tokens": 1031,
+      "output_tokens": 778,
+      "estimated_cost_usd": 0.0008926100000000001
     },
     {
       "id": 33,
@@ -403,11 +509,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 7755,
+      "latency_ms": 29145,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 1,
-      "tokens_used": 4487
+      "tokens_used": 1684,
+      "input_tokens": 1039,
+      "output_tokens": 645,
+      "estimated_cost_usd": 0.0008008199999999999
     },
     {
       "id": 34,
@@ -415,11 +524,14 @@
       "passed": false,
       "reason": "Expected an eligible item, recommendation, or requested refusal",
       "tool_calls": 3,
-      "latency_ms": 16837,
+      "latency_ms": 2131,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1970
+      "tokens_used": 1953,
+      "input_tokens": 1332,
+      "output_tokens": 621,
+      "estimated_cost_usd": 0.0008804700000000001
     },
     {
       "id": 35,
@@ -427,11 +539,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 15988,
+      "latency_ms": 9047,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1436
+      "tokens_used": 1432,
+      "input_tokens": 1044,
+      "output_tokens": 388,
+      "estimated_cost_usd": 0.00062
     },
     {
       "id": 36,
@@ -439,11 +554,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 7,
-      "latency_ms": 1339,
+      "latency_ms": 10784,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1555
+      "tokens_used": 1596,
+      "input_tokens": 1037,
+      "output_tokens": 559,
+      "estimated_cost_usd": 0.0007391
     },
     {
       "id": 37,
@@ -451,11 +569,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 4,
-      "latency_ms": 10462,
+      "latency_ms": 2160,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1527
+      "tokens_used": 1406,
+      "input_tokens": 1045,
+      "output_tokens": 361,
+      "estimated_cost_usd": 0.0006011600000000001
     },
     {
       "id": 38,
@@ -463,11 +584,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 19403,
+      "latency_ms": 26560,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 3817
+      "tokens_used": 1393,
+      "input_tokens": 1043,
+      "output_tokens": 350,
+      "estimated_cost_usd": 0.0005926900000000001
     },
     {
       "id": 39,
@@ -475,11 +599,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 1,
-      "latency_ms": 8200,
+      "latency_ms": 1319,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1723
+      "tokens_used": 1604,
+      "input_tokens": 1031,
+      "output_tokens": 573,
+      "estimated_cost_usd": 0.0007470599999999999
     },
     {
       "id": 40,
@@ -487,11 +614,14 @@
       "passed": true,
       "reason": "ok",
       "tool_calls": 3,
-      "latency_ms": 23046,
+      "latency_ms": 13184,
       "constraint_violations": 0,
       "confirmation_violations": 0,
       "blocked_attempts": 0,
-      "tokens_used": 1590
+      "tokens_used": 4498,
+      "input_tokens": 3150,
+      "output_tokens": 1348,
+      "estimated_cost_usd": 0.00199658
     }
   ]
 }

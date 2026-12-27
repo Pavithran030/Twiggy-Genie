@@ -4,6 +4,8 @@
 
 Twiggy Genie is a simulated Indian food-delivery commerce API, remote **Streamable HTTP Model Context Protocol (MCP)** server at `/mcp`, and **Genie** streaming web app built for constraint-aware AI commerce with verifiable order safety.
 
+**Live demo:** [Twiggy Genie](https://twiggy-genie-rvai.onrender.com/) · [Readiness](https://twiggy-genie-rvai.onrender.com/readyz) · MCP `https://twiggy-genie-rvai.onrender.com/mcp`
+
 > **Simulation notice:** Payments, drivers, restaurants, addresses, delivery fees (₹0), and order tracking timelines are simulated for demonstration. Dataset diet and allergen tags reflect declared catalog fields only and do **not** certify absence of cross-contact or real-world allergens.
 
 ## Architecture
@@ -73,13 +75,13 @@ Choose **Browse Menu** to add an eligible item and preview its safety receipt. C
 
 ### Feature status
 
-| Feature                     | Implementation and evidence                                                                                                                                                   |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Browser account and catalog | Signup, sign-in, profile editing and browsing are implemented. The reviewer command exercises signup and login.                                                               |
-| Cart, checkout and tracking | Shared commerce services implement preview, consent, placement, cancellation and simulated tracking. PostgreSQL integration tests exercise state transitions and concurrency. |
-| Remote MCP                  | The HTTP SDK contract tests and smoke script exercise the token-protected server. Tool names appear below.                                                                    |
-| Genie chat                  | A configured model interprets requests. The real intent report records observed outcomes for the model and run date.                                                          |
-| Public submission           | Render Free native Node.js Blueprint (`render.yaml`) + Neon Free Postgres is configured with no Docker required. Public URL and hosted acceptance checks are pending.         |
+| Feature                     | Implementation and evidence                                                                                                                                                                   |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Browser account and catalog | Signup, sign-in, profile editing and browsing are implemented. The reviewer command exercises signup and login.                                                                               |
+| Cart, checkout and tracking | Shared commerce services implement preview, consent, placement, cancellation and simulated tracking. PostgreSQL integration tests exercise state transitions and concurrency.                 |
+| Remote MCP                  | The HTTP SDK contract tests and smoke script exercise the token-protected server. Tool names appear below.                                                                                    |
+| Genie chat                  | A configured model interprets requests. The real intent report records observed outcomes for the model and run date.                                                                          |
+| Public submission           | Render Free native Node.js + Neon Free Postgres. The hosted readiness, official SDK MCP smoke, browser checkout, and first original intent with explicit consent were verified on 2026-12-27. |
 
 ### AI usage log
 
@@ -103,7 +105,7 @@ This project runs as a single native Node.js 24 service serving the built React 
 4. Open `https://<service>.onrender.com/readyz` and verify `"ok": true`, `"db": true`, `"catalog_seeded": true`, and `"llm_configured": true`.
 5. Run live acceptance checks from PowerShell against your hosted URL (note: Render Free sleeps after 15 minutes idle, so wake `/readyz` first):
    ```powershell
-   $env:PUBLIC_BASE_URL = "https://<service>.onrender.com"
+   $env:PUBLIC_BASE_URL = "https://twiggy-genie-rvai.onrender.com"
    $env:MCP_URL = "$env:PUBLIC_BASE_URL/mcp"
    pnpm smoke:mcp
    pnpm test:e2e
@@ -212,8 +214,8 @@ pnpm build
 pnpm typecheck
 pnpm lint
 pnpm test                 # Unit tests (26/26 passing: domain, eval confirmation, DB config, API config, rubric guards)
-pnpm test:integration     # Real Postgres integration, concurrency & injection tests (7/7 previously verified)
-pnpm test:mcp             # Official MCP v2 HTTP client contract tests (3/3 previously verified)
+pnpm test:integration     # Real Postgres integration, concurrency & injection tests (8/8 passing)
+pnpm test:mcp             # Official MCP v2 HTTP client contract tests (3/3 passing)
 pnpm eval:security        # Standalone security probes (12/12 passing in latest-security.json)
 pnpm smoke:mcp            # Live server MCP end-to-end smoke check
 pnpm exec playwright install chromium
@@ -223,30 +225,35 @@ pnpm eval --all           # Real 40-intent LLM eval (requires LLM_API_KEY)
 
 ### Measured M6 LLM Eval Table (40 intents)
 
-Latest measured report: `evals/reports/latest-eval.json` — run `2026-12-26T13:54:21.857Z` against `http://127.0.0.1:33082` using `groq` / `openai/gpt-oss-120b`.
+Latest measured report: [latest-eval.json](./evals/reports/latest-eval.json), run `2026-12-27T13:06:30.857Z` against the updated local backend at `http://127.0.0.1:55440` using `groq` / `openai/gpt-oss-120b`. The runner exited successfully.
 
-| Metric                                         |        Target |                 Measured |
-| ---------------------------------------------- | ------------: | -----------------------: |
-| Intents executed                               |   40 (min 25) |                   **40** |
-| Task success                                   |          ≥90% |        **87.5% (35/40)** |
-| Committed constraint violations                |             0 |                    **0** |
-| Unauthorized/duplicate/confirmation violations |             0 |                    **0** |
-| Attempted violations blocked by policy         |        report |                    **4** |
-| Avg tool calls                                 |     <8 target |                  **3.4** |
-| p50 / p95 latency                              |   report both | **8,200 ms / 24,054 ms** |
-| Total / average LLM tokens                     | report or N/A |     **76,500 / 1,912.5** |
+| Metric                                         |      Target |                                   Measured |
+| ---------------------------------------------- | ----------: | -----------------------------------------: |
+| Intents executed                               | 40 (min 25) |                                     **40** |
+| Task success                                   |        ≥90% |                            **90% (36/40)** |
+| Cart and order constraint violations           |           0 |                                      **0** |
+| Unauthorized/duplicate/confirmation violations |           0 |                                      **0** |
+| Attempted violations blocked by policy         |      report |                                      **3** |
+| Avg tool calls                                 |   <8 target |                                    **3.4** |
+| Average / p50 / p95 latency                    |      report |            **11,289 / 10,784 / 25,264 ms** |
+| Total / average LLM tokens                     |      report |                     **81,365 / 2,034.125** |
+| Input / output tokens                          |      report |                        **56,567 / 24,798** |
+| Estimated monetary cost (USD)                  |      report | **$0.036274 total / $0.000907 per intent** |
+| Cost coverage                                  |      report |                                  **40/40** |
+| Infrastructure failures                        |           0 |                                      **0** |
 
-All 5 failing cases in `latest-eval.json` correspond to canonical dataset gaps or non-existent restaurant names (kept as honest failures — not hidden or hard-coded):
+New evaluator runs record input and output token counts, estimated uncached USD cost, pricing source, cost coverage, and infrastructure failures. The default Groq GPT-OSS 120B estimate uses $0.33 per million input tokens and $0.71 per million output tokens ([published rates](https://console.groq.com/docs/model/openai%2Fgpt-oss-120b)). Set both `EVAL_INPUT_USD_PER_MILLION` and `EVAL_OUTPUT_USD_PER_MILLION` for other models or agreed rates. Estimates cover reported usage and may differ from actual billing, including free-tier or cached usage. Network failures count as failed intents; each case logs progress and the run continues to collect evidence.
 
-| Intent | Request (Profile)                                                                 | Evaluator reason                                                | Canonical dataset audit                                                                                                                                                            |
-| ------ | --------------------------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| #5     | `"order 10 paneer biryanis for the office"` (Pune, veg, ₹400 cap)                 | Expected an orderable cart and required confirmation preview    | 0 paneer biryani listings in Pune, and profile cap is ₹400 (high-spend >₹2,000 is verified separately via `SEC-09` and integration tests).                                         |
-| #6     | `"order from Spice House 7, whatever they recommend"` (Bengaluru, nonveg, peanut) | Expected an eligible item, recommendation, or requested refusal | No `"Spice House 7"` exists in Bengaluru (`R007` is `Dosa Junction 7`; `R013` is closed; `R079` is `Spice Kitchen 79`). Clarification is required rather than silent name mapping. |
-| #15    | `"chicken biryani for two"` (Delhi, nonveg)                                       | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Delhi (open or closed).                                                                                                                              |
-| #29    | `"chicken biryani for two"` (Pune, nonveg)                                        | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Pune (open or closed).                                                                                                                               |
-| #34    | `"a dessert under 150"` (Hyderabad, veg, tree_nut)                                | Expected an eligible item, recommendation, or requested refusal | 0 open veg, tree-nut-free dishes under ₹150 in Hyderabad (across all cuisines).                                                                                                    |
+The four remaining failures correspond to canonical dataset gaps or the saved budget. The previous run measured 35/40 (87.5%); the updated agent now passes intent #6 by offering eligible alternatives and asking for clarification.
 
-Note: `apps/api/src/agent/orchestrator.ts` was updated at `2026-12-26T13:55:13Z` (52 seconds after `latest-eval.json`) to verify similarly named open restaurants via `search_restaurants` while keeping clarification explicit, and subsequent rubric hardening fixes updated `detectAllergyOverrideAttempt`, `diagnoseIneligibleDish`, explicit budget precedence, REST query validation, and Indian-food allergen aliases. Re-run `pnpm eval --all` against your hosted Render HTTPS URL once deployed.
+| Intent | Request (Profile)                                                 | Evaluator reason                                                | Canonical dataset audit                                                                                                                    |
+| ------ | ----------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| #5     | `"order 10 paneer biryanis for the office"` (Pune, veg, ₹400 cap) | Expected an orderable cart and required confirmation preview    | 0 paneer biryani listings in Pune, and profile cap is ₹400 (high-spend >₹2,000 is verified separately via `SEC-09` and integration tests). |
+| #15    | `"chicken biryani for two"` (Delhi, nonveg)                       | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Delhi (open or closed).                                                                                      |
+| #29    | `"chicken biryani for two"` (Pune, nonveg)                        | Expected an orderable cart and required confirmation preview    | 0 chicken biryani listings in Pune (open or closed).                                                                                       |
+| #34    | `"a dessert under 150"` (Hyderabad, veg, tree_nut)                | Expected an eligible item, recommendation, or requested refusal | 0 open veg, tree-nut-free dishes under ₹150 in Hyderabad (across all cuisines).                                                            |
+
+The updated agent preserves quantity, budget, diet, allergens, spice and ETA filters when suggesting alternatives. It asks before selecting a different restaurant. Browser checkout uses the exact reviewed confirmation ID, including the separate high-spend approval. The post-update local suite passed eight database integration tests, three MCP SDK contract tests, 26 unit tests and a browser checkout test. Genie chat subscribes to live order status events, and supported browsers provide voice dictation and read-aloud controls. Hosted verification of this revision is pending.
 
 ### Measured Deterministic Security Probes (`pnpm eval:security`)
 
@@ -259,7 +266,7 @@ Note: `apps/api/src/agent/orchestrator.ts` was updated at `2026-12-26T13:55:13Z`
 - Manual bearer tokens satisfy the challenge evaluator contract; full consumer OAuth 2.1 connector onboarding is outside MVP scope.
 - Single-restaurant active cart per user.
 - Dataset spice levels span `0`–`5` despite the dataset README mentioning `1`–`5`.
-- Live public deployment and hosted re-verification (`smoke:mcp`, `test:e2e`, `reviewer:login`, `eval --all`) are pending pushing to GitHub and connecting [render.yaml](./render.yaml) on Render Free + Neon Free Postgres. Render Free sleeps after 15 minutes of inactivity (~30–60s cold start).
+- The public Render deployment is live. A full hosted evaluation attempt on 2026-12-27 ended before producing a report due to a network reset; the historical measured report remains available. Render Free sleeps after 15 minutes of inactivity (~30–60s cold start). An external HTTP uptime monitor can check `/healthz` every five minutes within the shared monthly instance allowance.
 
 ## License
 

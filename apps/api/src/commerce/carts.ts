@@ -126,7 +126,8 @@ export async function ensureActiveCart(
 export async function getCartView(
   dbOrTx: Parameters<Parameters<TwiggyDb["transaction"]>[0]>[0] | TwiggyDb,
   userId: string,
-  speedKph: number
+  speedKph: number,
+  now = new Date()
 ): Promise<CartView> {
   const cart = await ensureActiveCart(dbOrTx, userId);
 
@@ -289,7 +290,7 @@ export async function getCartView(
         eq(checkoutPreviews.cartVersion, cart.version),
         isNull(checkoutPreviews.usedAt),
         isNull(checkoutPreviews.invalidatedAt),
-        gt(checkoutPreviews.expiresAt, new Date())
+        gt(checkoutPreviews.expiresAt, now)
       )
     )
     .limit(1);

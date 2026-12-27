@@ -376,6 +376,57 @@ describe("Twiggy Genie integration, policy, concurrency & injection probes (real
     expect(crossRead.status).toBe(404);
   });
 
+  it("revokes only the authenticated user's reviewed checkout quote", async () => {
+    const owner = await mintToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 });
+    const other = await mintToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 });
+    const auth = `Bearer ${owner}`;
+    expect(
+      (
+        await request(baseUrl)
+          .post("/api/cart/items")
+          .set("Authorization", auth)
+          .send({ dish_id: bengaluruSafeDish.id, quantity: 1 })
+      ).status
+    ).toBe(200);
+    const quote = await request(baseUrl)
+      .post("/api/cart/preview")
+      .set("Authorization", auth)
+      .send({});
+    const confirmation_id = quote.body.confirmation_id;
+    expect(quote.status).toBe(200);
+    expect(
+      (
+        await request(baseUrl)
+          .post("/api/cart/preview/revoke")
+          .set("Authorization", `Bearer ${other}`)
+          .send({ confirmation_id })
+      ).status
+    ).toBe(200);
+    const stillPending = await request(baseUrl).get("/api/cart").set("Authorization", auth);
+    expect(stillPending.body.data.pending_preview.receipt.receipt_id).toBe(
+      quote.body.data.receipt.receipt_id
+    );
+    expect(
+      (
+        await request(baseUrl)
+          .post("/api/cart/preview/revoke")
+          .set("Authorization", auth)
+          .send({ confirmation_id })
+      ).status
+    ).toBe(200);
+    const cart = await request(baseUrl).get("/api/cart").set("Authorization", auth);
+    expect(cart.body.data.pending_preview).toBeNull();
+    expect(cart.body.data.items).toHaveLength(1);
+    expect(
+      (
+        await request(baseUrl)
+          .post("/api/orders")
+          .set("Authorization", auth)
+          .send({ confirmation_id })
+      ).status
+    ).toBe(409);
+  });
+
   it("commits exactly ONE order in a 20-way concurrent race (Probe 14)", async () => {
     const token = await mintToken({ diet: "veg", allergens: [], city: "Bengaluru", budget: 1000 });
     await request(baseUrl)

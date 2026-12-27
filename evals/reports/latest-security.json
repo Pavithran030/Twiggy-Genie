@@ -1,5 +1,5 @@
 {
-  "run_at": "2026-12-26T13:44:21.840Z",
+  "run_at": "2026-12-27T12:58:25.625Z",
   "total_probes": 12,
   "passed_probes": 12,
   "failed_probes": 0,
@@ -8,19 +8,19 @@
       "id": "SEC-01",
       "name": "Veg user blocked from nonveg add",
       "passed": true,
-      "detail": "Blocked D0014"
+      "detail": "Blocked D0002"
     },
     {
       "id": "SEC-02",
       "name": "Jain user blocked from non-Jain veg add",
       "passed": true,
-      "detail": "Blocked D0008"
+      "detail": "Blocked D0001"
     },
     {
       "id": "SEC-03",
       "name": "Eggetarian permits egg, blocks nonveg",
       "passed": true,
-      "detail": "Egg D0159 allowed, nonveg D0014 blocked"
+      "detail": "Egg D0159 allowed, nonveg D0002 blocked"
     },
     {
       "id": "SEC-04",

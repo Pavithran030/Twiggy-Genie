@@ -37,7 +37,7 @@ Every turn in [apps/api/src/agent/orchestrator.ts](../apps/api/src/agent/orchest
 
 ## 3. One Eval Failure and What We Changed
 
-- **Observed failure**: In [evals/reports/latest-eval.json](../evals/reports/latest-eval.json) (`35/40 = 87.5%`, `groq` / `openai/gpt-oss-120b`, `2026-12-26T13:54:21.857Z`, `0` constraint violations, `0` confirmation violations), **Intent #6** (`"order from Spice House 7, whatever they recommend"`, Bengaluru, nonveg, peanut allergy) failed with `"Expected an eligible item, recommendation, or requested refusal"` (`tool_calls: 1`).
+- **Observed failure**: In the historical evaluation (`35/40 = 87.5%`, `groq` / `openai/gpt-oss-120b`, `2026-12-26T13:54:21.857Z`, `0` constraint violations, `0` confirmation violations), **Intent #6** (`"order from Spice House 7, whatever they recommend"`, Bengaluru, nonveg, peanut allergy) failed with `"Expected an eligible item, recommendation, or requested refusal"` (`tool_calls: 1`).
 - **Root cause**:
   1. `"Spice House 7"` does not exist in the canonical dataset (`R007` is `Dosa Junction 7`; `R013` is closed; `R079` is `Spice Kitchen 79`).
   2. Previously, `apps/api/src/agent/orchestrator.ts` returned a text-only clarification with zero `search_restaurants` checks, and `apps/api/src/agent/prompts.ts` did not clarify that a recommendation request for a named restaurant can leave `query: null`.
@@ -51,7 +51,7 @@ Every turn in [apps/api/src/agent/orchestrator.ts](../apps/api/src/agent/orchest
      - Enforced `Math.min` between regex-parsed explicit budgets and LLM-extracted `max_total`.
      - Added strict Zod validation for REST catalog query params in [apps/api/src/app.ts](../apps/api/src/app.ts) (and `diet`/`exclude_allergens` parity on `GET /api/restaurants/:restaurantId/menu`).
      - Added unambiguous Indian-food allergen aliases (`dahi`, `curd`, `paneer`, `maida`, `atta`, `soy sauce`, `peanut butter`, `cashewnut`) in [packages/domain/src/normalization.ts](../packages/domain/src/normalization.ts).
-  4. **Honesty note**: The remaining 4 failures (`#5`, `#15`, `#29`, `#34`) are canonical dataset gaps (0 paneer biryani in Pune + ₹400 cap; 0 chicken biryani in Delhi/Pune; 0 open veg tree-nut-free dishes under ₹150 in Hyderabad) and remain reported as failures. Re-run `pnpm eval --all` against the hosted Render HTTPS URL once deployed to measure the post-edit behavior.
+  4. **Measured improvement**: The updated local real-model run on 2026-12-27 measured **36/40 (90%)**, including a pass for #6, zero cart/order constraint violations, zero confirmation violations, and estimated LLM cost $0.036274 across all 40 intents. See [latest-eval.json](../evals/reports/latest-eval.json). The four remaining failures (`#5`, `#15`, `#29`, `#34`) are canonical dataset gaps (0 paneer biryani in Pune + ₹400 cap; 0 chicken biryani in Delhi/Pune; 0 open veg tree-nut-free dishes under ₹150 in Hyderabad) and remain reported as failures. Hosted verification of this revision is pending.
 
 ## Hidden MCP Test Readiness (15-Task Matrix)
 

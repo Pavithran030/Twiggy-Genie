@@ -16,6 +16,8 @@ import {
   Star,
   Terminal,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   X
 } from "lucide-react";
 import type { CartView, OrderView, RestaurantSummary, SafetyReceipt } from "@twiggy/contracts";
@@ -72,6 +74,9 @@ export function WorkspacePage({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
   const [cart, setCart] = useState<CartView | null>(null);
+  const [directPreview, setDirectPreview] = useState<Awaited<
+    ReturnType<typeof api.previewOrder>
+  > | null>(null);
   const [orders, setOrders] = useState<OrderView[]>([]);
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | undefined>(undefined);
@@ -81,6 +86,8 @@ export function WorkspacePage({
   const [cartBusy, setCartBusy] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const stopDictation = useRef<(() => void) | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -109,6 +116,44 @@ export function WorkspacePage({
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streaming]);
+
+  const chatOrderIds = [...new Set(messages.flatMap((m) => (m.order ? [m.order.order_id] : [])))]
+    .filter(
+      (id) =>
+        !["DELIVERED", "CANCELLED"].includes(orders.find((o) => o.order_id === id)?.status ?? "")
+    )
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (view !== "chat" || !chatOrderIds) return;
+    const streams = chatOrderIds.split(",").map((id) => {
+      const stream = new EventSource(`/api/orders/${encodeURIComponent(id)}/events`, {
+        withCredentials: true
+      });
+      const update = (event: MessageEvent) => {
+        try {
+          const order = JSON.parse(event.data) as OrderView;
+          if (order.order_id !== id) return;
+          setOrders((previous) => [order, ...previous.filter((o) => o.order_id !== id)]);
+          if (order.status === "DELIVERED" || order.status === "CANCELLED") stream.close();
+        } catch {
+          /* Ignore invalid event frames; EventSource reconnects on network failure. */
+        }
+      };
+      stream.addEventListener("order.snapshot", update);
+      stream.addEventListener("order.updated", update);
+      return stream;
+    });
+    return () => streams.forEach((stream) => stream.close());
+  }, [view, chatOrderIds]);
+
+  useEffect(
+    () => () => {
+      stopDictation.current?.();
+      window.speechSynthesis?.cancel();
+    },
+    []
+  );
 
   const openConversation = async (id: string) => {
     const data = await api.getConversation(id);
@@ -268,7 +313,9 @@ export function WorkspacePage({
               ? {
                   ...m,
                   error: err instanceof Error ? err.message : "Streaming error.",
-                  content: m.content || "Could not complete request. No order was placed."
+                  content:
+                    m.content ||
+                    "Connection interrupted. Check your orders and cart before retrying."
                 }
               : m
           )
@@ -300,6 +347,7 @@ export function WorkspacePage({
       return;
     }
     if (listening) {
+      stopDictation.current?.();
       setListening(false);
       return;
     }
@@ -311,9 +359,34 @@ export function WorkspacePage({
       const first = e.results[0]?.[0]?.transcript;
       if (first) setInput((prev) => (prev ? `${prev} ${first}` : first));
     };
-    rec.onerror = () => setListening(false);
-    rec.onend = () => setListening(false);
-    rec.start();
+    const finish = () => {
+      stopDictation.current = null;
+      setListening(false);
+    };
+    rec.onerror = finish;
+    rec.onend = finish;
+    stopDictation.current = () => rec.stop();
+    try {
+      rec.start();
+    } catch {
+      finish();
+      setCartError("Could not start voice dictation.");
+    }
+  };
+
+  const speakMessage = (message: ChatMessageUI) => {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    if (speakingId === message.id) {
+      setSpeakingId(null);
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(message.content);
+    utterance.lang = "en-IN";
+    utterance.onend = utterance.onerror = () =>
+      setSpeakingId((current) => (current === message.id ? null : current));
+    setSpeakingId(message.id);
+    window.speechSynthesis.speak(utterance);
   };
 
   const handleCartAction = async (fn: () => Promise<CartView | void>) => {
@@ -344,10 +417,43 @@ export function WorkspacePage({
     void sendTurn(input);
   };
 
+  const reviewedDirectQuote =
+    directPreview && cart?.pending_preview?.receipt.receipt_id === directPreview.receipt.receipt_id
+      ? directPreview
+      : null;
+  const reviewedChatQuote = Boolean(
+    activeConvId &&
+    cart?.pending_preview &&
+    messages.some((m) => m.receipt?.receipt_id === cart.pending_preview?.receipt.receipt_id)
+  );
+  const confirmDirectQuote = () => {
+    if (!reviewedDirectQuote) return;
+    void handleCartAction(async () => {
+      if (reviewedDirectQuote.requires_extra_confirmation) {
+        const approved = await api.previewOrder({
+          prior_confirmation_id: reviewedDirectQuote.confirmation_id,
+          acknowledge_high_spend: true,
+          expected_cart_version: reviewedDirectQuote.cart_version
+        });
+        setDirectPreview(approved);
+        return api.getCart();
+      }
+      const order = await api.placeOrder(reviewedDirectQuote.confirmation_id);
+      setDirectPreview(null);
+      setOrders((prev) => [order, ...prev.filter((o) => o.order_id !== order.order_id)]);
+      setView("orders");
+      return api.getCart();
+    });
+  };
+
   const cartPanel = (
     <CartPanel
       profile={profile}
-      cart={cart}
+      cart={
+        cart && !reviewedDirectQuote && !reviewedChatQuote
+          ? { ...cart, pending_preview: null }
+          : cart
+      }
       busy={cartBusy || streaming}
       errorMsg={cartError}
       onUpdateQty={(dishId, qty) =>
@@ -357,39 +463,32 @@ export function WorkspacePage({
       onClear={() => void handleCartAction(() => api.clearCart())}
       onPreview={() =>
         void handleCartAction(async () => {
-          await api.previewOrder({ expected_cart_version: cart?.version });
+          const preview = await api.previewOrder({ expected_cart_version: cart?.version });
+          setDirectPreview(preview);
           return api.getCart();
         })
       }
       onConfirmPreview={() => {
-        if (activeConvId && cart?.pending_preview) {
+        if (reviewedDirectQuote) {
+          confirmDirectQuote();
+        } else if (reviewedChatQuote) {
           void sendTurn("Confirm order preview", { ui_action: "CONFIRM_PREVIEW" });
-        } else {
-          void handleCartAction(async () => {
-            const p = await api.previewOrder({ expected_cart_version: cart?.version });
-            if (p.requires_extra_confirmation) {
-              await api.previewOrder({
-                prior_confirmation_id: p.confirmation_id,
-                acknowledge_high_spend: true,
-                expected_cart_version: cart?.version
-              });
-              setCartError(
-                "High-spend order (>₹2,000): click Confirm again inside chat to finalize."
-              );
-              return api.getCart();
-            }
-            const o = await api.placeOrder(p.confirmation_id);
-            setOrders((prev) => [o, ...prev]);
-            setView("orders");
-            return api.getCart();
-          });
         }
       }}
       onConfirmHighSpend={() => {
-        void sendTurn("Confirm high total order", { ui_action: "CONFIRM_HIGH_SPEND" });
+        if (reviewedDirectQuote) confirmDirectQuote();
+        else if (reviewedChatQuote)
+          void sendTurn("Confirm high total order", { ui_action: "CONFIRM_HIGH_SPEND" });
       }}
       onCancelPreview={() => {
-        void sendTurn("Cancel preview", { ui_action: "CANCEL_PREVIEW" });
+        if (reviewedDirectQuote) {
+          void handleCartAction(async () => {
+            await api.revokePreview(reviewedDirectQuote.confirmation_id);
+            setDirectPreview(null);
+            return api.getCart();
+          });
+        } else if (reviewedChatQuote)
+          void sendTurn("Cancel preview", { ui_action: "CANCEL_PREVIEW" });
       }}
     />
   );
@@ -638,7 +737,13 @@ export function WorkspacePage({
                             {m.receipt && (
                               <SafetyReceiptCard
                                 receipt={m.receipt}
-                                busy={streaming}
+                                busy={
+                                  streaming ||
+                                  cartBusy ||
+                                  cart?.pending_preview?.receipt.receipt_id !==
+                                    m.receipt.receipt_id ||
+                                  !reviewedChatQuote
+                                }
                                 onConfirm={() =>
                                   void sendTurn("Confirm order", { ui_action: "CONFIRM_PREVIEW" })
                                 }
@@ -652,10 +757,33 @@ export function WorkspacePage({
                                 }
                               />
                             )}
+                            {m.content &&
+                              !streaming &&
+                              typeof window.speechSynthesis !== "undefined" && (
+                                <button
+                                  type="button"
+                                  onClick={() => speakMessage(m)}
+                                  aria-label={
+                                    speakingId === m.id ? "Stop reading reply" : "Read reply aloud"
+                                  }
+                                  className="inline-flex items-center gap-1 text-xs text-[#6A5D52] hover:text-[#C64B2E]"
+                                >
+                                  {speakingId === m.id ? (
+                                    <VolumeX className="h-4 w-4" />
+                                  ) : (
+                                    <Volume2 className="h-4 w-4" />
+                                  )}
+                                  {speakingId === m.id ? "Stop" : "Listen"}
+                                </button>
+                              )}
                             {m.order && (
                               <div className="rounded-xl border border-[#B8DEC9] bg-[#E6F4ED] p-3 text-xs text-[#287A56]">
                                 <strong>Order {m.order.order_id.slice(0, 8)}:</strong>{" "}
-                                {m.order.status} · {formatINR(m.order.total_paise)} ·{" "}
+                                <span aria-live="polite">
+                                  {orders.find((o) => o.order_id === m.order?.order_id)?.status ??
+                                    m.order.status}
+                                </span>{" "}
+                                · {formatINR(m.order.total_paise)} ·{" "}
                                 <button
                                   type="button"
                                   onClick={() => setView("orders")}

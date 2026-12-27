@@ -22,7 +22,7 @@ import type { AppConfig } from "../config.js";
 import { getProfileWithAddresses } from "../auth/service.js";
 import { lookupRestaurantsByName, type SearchRestaurantsResult } from "../commerce/catalog.js";
 import { getUserPreferences, listOrders } from "../commerce/orders.js";
-import type { PreviewOrderResult } from "../commerce/checkout.js";
+import { revokePreview, type PreviewOrderResult } from "../commerce/checkout.js";
 import { recordPolicyEvent } from "../safety/audit.js";
 import { decryptSecret, encryptSecret, generateTraceId, sha256Hex } from "../safety/crypto.js";
 import { TwiggyError } from "../safety/errors.js";
@@ -148,8 +148,7 @@ async function diagnoseIneligibleDish(
   const allergenConflicts = sample.allergens.filter((a) => profileAllergens.includes(a));
   const estTotal = sample.pricePaise * quantity;
 
-  let reason: "RESTAURANT_CLOSED" | "ALLERGEN_CONFLICT" | "DIET_VIOLATION" | "BUDGET_EXCEEDED" =
-    "BUDGET_EXCEEDED";
+  let reason: "RESTAURANT_CLOSED" | "ALLERGEN_CONFLICT" | "DIET_VIOLATION" | "BUDGET_EXCEEDED";
   if (!sample.isOpen) reason = "RESTAURANT_CLOSED";
   else if (allergenConflicts.length > 0) reason = "ALLERGEN_CONFLICT";
   else if (
@@ -160,7 +159,7 @@ async function diagnoseIneligibleDish(
     reason = "DIET_VIOLATION";
   } else if (estTotal > budgetPaise) {
     reason = "BUDGET_EXCEEDED";
-  }
+  } else return { kind: "not_in_city" }; // Other filters (such as ETA or spice) may explain the miss.
 
   return {
     kind: "conflict",
@@ -432,6 +431,10 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
       (conv.state === "AWAIT_CONFIRM" || conv.state === "HIGH_SPEND_REVIEW");
 
     if (request.ui_action === "CANCEL_PREVIEW" || (hasPendingPreview && confClass === "reject")) {
+      if (nextConfirmEncrypted) {
+        const confirmationId = decryptSecret(nextConfirmEncrypted, config.encryptionKey);
+        if (confirmationId) await revokePreview(db, userId, confirmationId);
+      }
       clearPendingConfirmation();
       nextState = "UNDERSTAND";
       assistantText =
@@ -1001,15 +1004,24 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
           );
           if (verified) suggestions.push(verified);
         }
+        if (!suggestions.length) {
+          const { restaurant_name: _name, ...safeFilters } = searchArgs;
+          const alternatives = await callMcp<SearchRestaurantsResult>(
+            "search_restaurants",
+            "Checking other eligible restaurants",
+            { ...safeFilters, limit: 3 }
+          );
+          suggestions.push(...(alternatives.envelope.data?.restaurants ?? []));
+        }
         if (suggestions.length) {
           emit({
             type: "candidates.ready",
             restaurants: suggestions,
-            notice: "Similar names with eligible dishes"
+            notice: "Eligible alternatives to the unavailable restaurant"
           });
         }
         const fuzzyNote = suggestions.length
-          ? `Did you mean ${suggestions.map((r) => `${r.name} (${r.restaurant_id}), which offers ${r.matched_dishes[0]!.name}`).join(" or ")}?`
+          ? `Would you like ${suggestions.map((r) => `${r.name} (${r.restaurant_id}), which offers ${r.matched_dishes[0]!.name}`).join(" or ")}?`
           : "Please share the exact restaurant name or tell me which dish you want.";
         nextClarification = fuzzyNote;
         assistantText = `I couldn't find an exact restaurant named "${intent.restaurant_name}" in ${userProfile.address.city}. ${fuzzyNote}`;
@@ -1024,6 +1036,24 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
       searchArgs
     );
     const matchedRests = searchRes.envelope.data?.restaurants ?? [];
+
+    if (
+      intent.restaurant_name &&
+      matchedRests.length &&
+      searchRes.envelope.data?.match_mode === "fuzzy"
+    ) {
+      nextState = "CLARIFY";
+      clearPendingConfirmation();
+      emit({
+        type: "candidates.ready",
+        restaurants: matchedRests,
+        notice: "Other eligible restaurants"
+      });
+      assistantText = `I couldn't find an eligible order from "${intent.restaurant_name}". Would you like to choose ${matchedRests.map((r) => `${r.name} (${r.restaurant_id})`).join(" or ")}?`;
+      nextClarification = assistantText;
+      await persistAndFinish();
+      return;
+    }
 
     if (matchedRests.length === 0) {
       // Diagnose WHY nothing matched (allergen trap, diet conflict, closed, over-budget, or genuinely missing in city!)
@@ -1052,11 +1082,15 @@ export async function runGenieTurn(params: RunGenieTurnParams): Promise<void> {
         "search_restaurants",
         "Finding policy-compliant alternatives",
         {
+          quantity: searchQty,
           exclude_allergens: extraAllergenCheck.allergens,
           ...(intent.diet ? { diet: intent.diet } : {}),
           ...(maxTotal !== undefined
             ? { max_total: maxTotal, max_total_exclusive: maxTotalExclusive }
             : {}),
+          ...(intent.max_eta_minutes != null ? { max_eta_minutes: intent.max_eta_minutes } : {}),
+          ...(intent.min_spice != null ? { min_spice: intent.min_spice } : {}),
+          ...(intent.max_spice != null ? { max_spice: intent.max_spice } : {}),
           limit: 3
         }
       );

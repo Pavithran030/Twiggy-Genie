@@ -263,6 +263,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ confirmation_id })
     }),
+  revokePreview: (confirmation_id: string) =>
+    jsonRequest<null>("/api/cart/preview/revoke", {
+      method: "POST",
+      body: JSON.stringify({ confirmation_id })
+    }),
   listOrders: () => jsonRequest<OrderView[]>("/api/orders"),
   cancelOrder: (orderId: string, reason?: string) =>
     jsonRequest<OrderView>(`/api/orders/${encodeURIComponent(orderId)}/cancel`, {
